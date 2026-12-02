@@ -2,6 +2,7 @@ import {revalidateTag} from 'next/cache';
 import {currentStaff,audit} from '@/lib/auth';
 import {admin,adminReady,userErrors} from '@/lib/shopify-admin';
 import {kv} from '@/lib/kv';
+import {stats} from '@/lib/analytics';
 import {rewriteHtml,cleanTitle,seoTitle,seoDescription} from '@/lib/seo-rewrite';
 /* Owner-only bulk SEO tool for product copy. op=scan|backup|apply, paged 25 at a time with `after`. */
 export const maxDuration=60;
@@ -10,7 +11,9 @@ const Q=`query($a:String){products(first:25,after:$a,sortKey:ID){pageInfo{hasNex
 export async function POST(req:Request){
  const u=await currentStaff();const o=req.headers.get('origin');
  if(!u||u.role!=='owner'||(o&&new URL(o).host!==new URL(req.url).host)||!adminReady)return Response.json({error:'Not allowed'},{status:403});
- const b=await req.json().catch(()=>({}));const d=await admin<any>(Q,{a:b.after||null});const ps=d.products.nodes;const next=d.products.pageInfo.hasNextPage?d.products.pageInfo.endCursor:null;
+ const b=await req.json().catch(()=>({}));
+ if(b.op==='stats')return Response.json(await stats(Math.min(Math.max(Number(b.days)||30,1),120)));
+ const d=await admin<any>(Q,{a:b.after||null});const ps=d.products.nodes;const next=d.products.pageInfo.hasNextPage?d.products.pageInfo.endCursor:null;
  if(b.op==='scan'){const hits=ps.flatMap((p:any)=>{const all=[p.title,p.descriptionHtml,p.seo?.title,p.seo?.description].join(' \n ');const m=all.match(new RegExp(OLD.source,'gi'));return m?[{h:p.handle,m:[...new Set(m)].slice(0,4),ctx:(all.replace(/<[^>]+>/g,' ').match(new RegExp('.{0,60}('+OLD.source+').{0,60}','i'))||[''])[0]}]:[];});
   return Response.json({n:ps.length,next,hits,noSeo:ps.filter((p:any)=>!p.seo?.description).length});}
  if(b.op==='backup'){const tag=String(b.tag||'x').replace(/\W/g,'').slice(0,20);for(const p of ps)await kv('HSET','seo-backup:'+tag,p.id,JSON.stringify({t:p.title,d:p.descriptionHtml,s:p.seo}));return Response.json({n:ps.length,next});}

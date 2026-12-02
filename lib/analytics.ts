@@ -30,5 +30,5 @@ export async function stats(days:number){
  const series=keys.map((d,i)=>{const h=top(res[i],50);const g=(n:string)=>h.find(x=>x[0]===n)?.[1]||0;return {d,pv:g('pv'),uv:Number(res[days+1+i])||0,pdp:g('pdp'),atc:g('atc'),checkout:g('checkout')};});
  const sum=(f:'pv'|'pdp'|'atc'|'checkout')=>series.reduce((t,x)=>t+x[f],0);
  const merge=async(suffix:string,n=8)=>{const r=await kvPipe(keys.map(d=>['HGETALL','a:'+d+suffix]));const m=new Map<string,number>();r.forEach(x=>top(x,500).forEach(([k,v])=>m.set(k,(m.get(k)||0)+v)));return [...m].sort((a,b)=>b[1]-a[1]).slice(0,n);};
- const [pages,prods,refs,cc,dev]=await Promise.all([merge(':pages'),merge(':prod'),merge(':ref'),merge(':cc'),merge(':dev')]);
+ const [pages,prods,refs,cc,dev]=await Promise.all([merge(':pages',days>40?40:8),merge(':prod',days>40?30:8),merge(':ref',days>40?30:8),merge(':cc',days>40?20:8),merge(':dev')]);
  return {series,visitors:Number(res[days])||0,pv:sum('pv'),pdp:sum('pdp'),atc:sum('atc'),checkout:sum('checkout'),pages,prods,refs,cc,dev};}
