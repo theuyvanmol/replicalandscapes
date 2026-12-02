@@ -3,7 +3,7 @@ import {products} from '@/lib/shopify';import {COLLECTIONS,collectionBySlug} fro
 export const revalidate=3600;
 export function generateStaticParams(){return COLLECTIONS.map(c=>({slug:c.slug}));}
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}){const c=collectionBySlug((await params).slug);if(!c)return {};
- return {title:c.title+(/UK|Christmas/.test(c.title)?'':' UK'),description:c.description,alternates:{canonical:'/collections/'+c.slug},openGraph:{title:c.title+' | Replica Landscapes',description:c.description,type:'website'}};}
+ return {title:c.title+(/UK|Christmas/.test(c.title)?'':' UK'),description:c.description,alternates:{canonical:'/collections/'+c.slug},openGraph:{title:c.title+' | Replica Landscapes',description:c.description,type:'website',images:['/assets/olive-scene.webp']}};}
 const TYPE_RX:Record<string,RegExp>={Olive:/olive/,Palm:/palm/,Bamboo:/bamboo/,Ficus:/ficus/,Eucalyptus:/eucalyptus/,Blossom:/blossom/,Fern:/fern/,Succulent:/succulent/,Ivy:/ivy/,Grass:/grass/,'Boxwood & buxus':/boxwood|buxus/,Bay:/\bbay\b/,Orchid:/orchid/,Hydrangea:/hydrangea/,Lavender:/lavender/};
 export default async function CollectionPage({params}:{params:Promise<{slug:string}>}){
  const c=collectionBySlug((await params).slug);if(!c)notFound();
@@ -24,7 +24,7 @@ export default async function CollectionPage({params}:{params:Promise<{slug:stri
    <div className="coll-intro">{c!.intro.map((t,i)=><p key={i} className={i===0?'intro-lead':''}>{t}</p>)}</div>
    {(children.length>0||siblings.length>0)&&<nav className="coll-links" aria-label="Related collections">{(children.length?children:siblings).map(x=><a key={x.slug} href={'/collections/'+x.slug}>{x.title.replace(/^Artificial /,'')}</a>)}</nav>}
   </section>
-  <Catalogue items={all} initialCategory={c!.category} initialType={c!.type||''} initialPlace={c!.place||''} initialFr={!!c!.fr} basePath={'/collections/'+c!.slug}/>
+  <Catalogue items={all} initialCategory={c!.category} initialType={c!.type||''} initialPlace={c!.place||''} initialFr={!!c!.fr} basePath={'/collections/'+c!.slug} subHeading/>
   <section className="story-editorial ed-faq coll-faq"><div><p className="eyebrow">GOOD TO KNOW</p><h2>{c!.title.replace(/^Artificial /,'')},<br/><em>answered.</em></h2></div>
    <div className="faq-list">{c!.faqs.map(([q,a],i)=><details key={q} open={i===0}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
  </div></StoreShell>;

@@ -1,7 +1,7 @@
 import StoreShell from '@/components/StoreShell';
 import GiftCard from '@/components/GiftCard';
 import {EdHero} from '@/components/Editorial';
-export const metadata={title:'Gift cards – artificial plants & trees gift vouchers',description:'Give the gift of greenery that lasts. Replica Landscapes digital gift cards from £10 to £1,000, personalised and emailed on the day you choose. Spend on artificial trees, plants and flowers.',alternates:{canonical:'/gift-cards'},openGraph:{title:'Replica Landscapes gift cards',description:'Personalised digital gift cards for lifelike artificial trees, plants and flowers.'}};
+export const metadata={title:'Artificial Plant Gift Cards',description:'Give greenery that lasts: Replica Landscapes digital gift cards from £10 to £1,000, personalised and emailed on the day you choose. UK delivery on every order.',alternates:{canonical:'/gift-cards'},openGraph:{images:['/assets/olive-scene.webp'],title:'Replica Landscapes gift cards',description:'Personalised digital gift cards for lifelike artificial trees, plants and flowers.'}};
 const FAQ:[string,string][]=[
  ['How are gift cards delivered?','By email, on the date you choose. You can send it to yourself to print or hand over in person.'],
  ['How long is a gift card valid?','Two years from the date it is sent.'],

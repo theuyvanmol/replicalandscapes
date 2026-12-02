@@ -25,7 +25,7 @@ const hay=(p:Product)=>(p.title+' '+p.description).toLowerCase();
 const matchType=(p:Product,type:string)=>{const ts=terms(type);const h=hay(p);return ts.some(t=>new RegExp('\\b'+t.replace(/[.*+?^${}()[\]\\]/g,'\\$&')).test(h));};
 const fmt=(v:string|null,c:string)=>v===null?null:new Intl.NumberFormat('en-GB',{style:'currency',currency:c}).format(Number(v));
 
-export default function Catalogue({items,initialCategory='',initialQuery='',initialType='',initialPlace='',initialFr=false,basePath='/shop'}:{items:Product[];initialCategory?:string;initialQuery?:string;initialType?:string;initialPlace?:string;initialFr?:boolean;basePath?:string}){
+export default function Catalogue({items,initialCategory='',initialQuery='',initialType='',initialPlace='',initialFr=false,basePath='/shop',subHeading=false}:{subHeading?:boolean;items:Product[];initialCategory?:string;initialQuery?:string;initialType?:string;initialPlace?:string;initialFr?:boolean;basePath?:string}){
  const [height,setHeight]=useState(''),[place,setPlace]=useState(initialPlace),[fr,setFr]=useState(initialFr),[price,setPrice]=useState('');
  const [category,setCategory]=useState(initialCategory),[type,setType]=useState(initialType),[query,setQuery]=useState(initialQuery),[draft,setDraft]=useState(initialQuery),[sort,setSort]=useState('featured'),[page,setPage]=useState(1);
  const dialog=useRef<HTMLDialogElement>(null),top=useRef<HTMLDivElement>(null);
@@ -67,7 +67,7 @@ export default function Catalogue({items,initialCategory='',initialQuery='',init
  </aside>;
  return <>
   <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/shop" onClick={e=>{e.preventDefault();pick('');}}>Shop</a>{category&&<> / {category}</>}{type&&<> / {heading}</>}</nav>
-  <div className="store-heading" ref={top}><p className="eyebrow">Considered greenery. Lasting character.</p><h1>{heading}.</h1><p>Find your perfect statement piece.</p></div>
+  <div className="store-heading" ref={top}><p className="eyebrow">Considered greenery. Lasting character.</p>{subHeading?<h2 className="store-h">{heading}.</h2>:<h1 className="store-h">{heading}.</h1>}<p>Find your perfect statement piece.</p></div>
   <div className="store-layout">
    {filters}
    <section aria-label="Products">
