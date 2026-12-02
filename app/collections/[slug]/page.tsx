@@ -1,4 +1,4 @@
-import {notFound} from 'next/navigation';import StoreShell from '@/components/StoreShell';import Catalogue from '@/components/Catalogue';
+import {notFound,permanentRedirect} from 'next/navigation';import StoreShell from '@/components/StoreShell';import Catalogue from '@/components/Catalogue';
 import {products} from '@/lib/shopify';import {COLLECTIONS,collectionBySlug} from '@/lib/collections';import {facets} from '@/lib/facets';
 export const revalidate=3600;
 export function generateStaticParams(){return COLLECTIONS.map(c=>({slug:c.slug}));}
@@ -6,7 +6,7 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  return {title:c.title+(/UK|Christmas/.test(c.title)?'':' UK'),description:c.description,alternates:{canonical:'/collections/'+c.slug},openGraph:{title:c.title+' | Replica Landscapes',description:c.description,type:'website',images:['/assets/olive-scene.webp']}};}
 const TYPE_RX:Record<string,RegExp>={Olive:/olive/,Palm:/palm/,Bamboo:/bamboo/,Ficus:/ficus/,Eucalyptus:/eucalyptus/,Blossom:/blossom/,Fern:/fern/,Succulent:/succulent/,Ivy:/ivy/,Grass:/grass/,'Boxwood & buxus':/boxwood|buxus/,Bay:/\bbay\b/,Orchid:/orchid/,Hydrangea:/hydrangea/,Lavender:/lavender/};
 export default async function CollectionPage({params}:{params:Promise<{slug:string}>}){
- const c=collectionBySlug((await params).slug);if(!c)notFound();
+ const c=collectionBySlug((await params).slug);if(!c)permanentRedirect('/shop');
  const all=(await products()).map(p=>({...p,facets:p.facets||facets(p.title,p.description,p.variants.map(v=>v.title)),description:((p.search||'')+' '+p.description).slice(0,400)}));
  const rx=c!.type?TYPE_RX[c!.type]:null;
  const inC=all.filter(p=>(!c!.category||p.category===c!.category)&&(!rx||rx.test((p.title+' '+(p.search||'')).toLowerCase()))&&(!c!.place||p.facets?.outdoor)&&(!c!.fr||p.facets?.fr));
