@@ -71,7 +71,7 @@ function PageBody({pg,n,goto}:{pg:Pg;n:number;goto:(p:number)=>void}){
    <div className="fb-back-list fb-in" style={{['--d' as any]:'.2s'}}>
     <a href="tel:+441661871481" onClick={e=>e.stopPropagation()}>01661 871 481</a>
     <a href={SITE} target="_blank" rel="noopener" onClick={e=>e.stopPropagation()}>replicalandscapes.com</a>
-    <span>Ash Tree Farm, Heddon-on-the-Wall<br/>Newcastle upon Tyne NE15 0HE</span></div>
+    <span>Heddon-on-the-Wall<br/>Newcastle upon Tyne NE15 0HE</span></div>
    <p className="fb-back-note">Prices and availability update live from our website and are correct at the time you view them.</p></div>;
  }
 }
