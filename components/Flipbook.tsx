@@ -81,11 +81,11 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
  const [mode,setMode]=useState<'spread'|'single'>('spread');
  const [leaf,setLeaf]=useState(0);const [page,setPage]=useState(0);
  const [turning,setTurning]=useState<{from:number;dir:1|-1}|null>(null);
- const [size,setSize]=useState({pw:420,ph:594});
+ const [size,setSize]=useState({pw:420,ph:594});const [ready,setReady]=useState(false);
  const root=useRef<HTMLDivElement>(null);const touch=useRef<number|null>(null);const busy=useRef(false);
  useEffect(()=>{const fit=()=>{const vw=window.innerWidth,vh=window.innerHeight;const single=vw<860||vw/vh<1.05;setMode(single?'single':'spread');
   const availH=vh-(single?118:128),availW=Math.min(vw*(single?0.94:0.9),1500);const ratio=0.72;
-  const pw=Math.floor(single?Math.min(availW,availH*ratio):Math.min(availW/2,availH*ratio));setSize({pw,ph:Math.floor(pw/ratio)});};
+  const pw=Math.floor(single?Math.min(availW,availH*ratio):Math.min(availW/2,availH*ratio));setSize({pw,ph:Math.floor(pw/ratio)});setReady(true);};
   fit();window.addEventListener('resize',fit);return ()=>window.removeEventListener('resize',fit);},[]);
  // keep both views pointing at the same place
  const current=mode==='spread'?(leaf===0?0:Math.min(2*leaf-1,pages.length-1)):page;
@@ -102,7 +102,7 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
  const vars={['--pw' as any]:size.pw+'px',['--ph' as any]:size.ph+'px'};
  const offset=mode==='spread'?(leaf===0?-25:leaf===N?25:0):0;
  const leaves=useMemo(()=>Array.from({length:N},(_,i)=>i),[N]);
- return <div className="fb" ref={root} style={vars}
+ return <div className={"fb"+(ready?" is-ready":"")} ref={root} style={vars}
    onTouchStart={e=>{touch.current=e.touches[0].clientX;}} onTouchEnd={e=>{if(touch.current==null)return;const dx=e.changedTouches[0].clientX-touch.current;touch.current=null;if(Math.abs(dx)>45)(dx<0?next:prev)();}}>
   <header className="fb-bar">
    <a className="fb-bar-logo" href={SITE} target="_blank" rel="noopener"><img src={LOGO} alt="Replica Landscapes"/></a>
