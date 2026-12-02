@@ -7,7 +7,7 @@ import {getPostBySlug,listPosts,ukFormat,imgSet} from '@/lib/content';
 export const revalidate=60;
 async function load(slug:string){try{const p=await getPostBySlug(slug);return p&&p.status==='published'&&new Date(p.date)<=new Date()?p:null;}catch{return null;}}
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const p=await load(slug);if(!p)return {title:'Article not found'};
- return {title:p.title,description:(p.metaDescription||p.excerpt).slice(0,160),alternates:{canonical:'/blog/'+p.slug},openGraph:{type:'article',title:p.title,description:p.metaDescription||p.excerpt,images:p.cover?[p.cover]:undefined,publishedTime:p.date}};}
+ return {title:{absolute:p.title.length>40?p.title:p.title+' | Replica Landscapes'},description:(p.metaDescription||p.excerpt).slice(0,160),alternates:{canonical:'/blog/'+p.slug},openGraph:{type:'article',title:p.title,description:p.metaDescription||p.excerpt,images:p.cover?[p.cover]:undefined,publishedTime:p.date}};}
 export default async function Article({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const p=await load(slug);if(!p)notFound();
  const more=(await listPosts().catch(()=>[])).filter(x=>x.id!==p.id).slice(0,3);

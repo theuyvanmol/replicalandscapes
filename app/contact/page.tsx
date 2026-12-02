@@ -2,7 +2,7 @@ import StoreShell from '@/components/StoreShell';
 import {EdHero,GImg} from '@/components/Editorial';
 import {TOPICS} from '@/lib/enquiries';import {product} from '@/lib/shopify';
 import {sendEnquiry} from './actions';
-export const metadata={title:'Contact us – artificial plants, trees & bespoke installations',description:'Get in touch with Replica Landscapes about artificial trees, plants, hedging, living walls and bespoke installations. Call 01661 871 481 or send us a message.',alternates:{canonical:'/contact'}};
+export const metadata={title:'Contact Us – Artificial Plants & Trees',description:'Get in touch with Replica Landscapes about artificial trees, plants, hedging, living walls and bespoke installations. Call 01661 871 481 or send us a message.',alternates:{canonical:'/contact'}};
 const ERR:Record<string,string>={required:'Please add your name and a short message.',email:'Please check your email address.',busy:'Too many messages in a short time. Please try again in a few minutes, or call us.',offline:'Messages can’t be sent right now. Please call or email us instead.'};
 export default async function Contact({searchParams}:{searchParams:Promise<{sent?:string;e?:string;topic?:string;product?:string}>}){
  const {sent,e,topic,product:ph}=await searchParams;const prod=ph&&/^[a-z0-9-]{1,120}$/.test(ph)?await product(ph).catch(()=>null):null;const pick=TOPICS.includes(topic||'')?topic:'General question';
