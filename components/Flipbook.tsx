@@ -13,7 +13,7 @@ export type Pg=
  |{k:'back'};
 
 const SITE='https://www.replicalandscapes.com';
-const LOGO='/assets/replica-landscapes-logo.webp';
+const LOGO='/assets/replica-landscapes-heritage-trim.webp';
 
 function Folio({n,label}:{n:number;label:string}){return <div className="fb-folio"><span>{label}</span><span>{n}</span></div>;}
 
