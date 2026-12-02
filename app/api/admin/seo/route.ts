@@ -12,6 +12,19 @@ export async function POST(req:Request){
  const u=await currentStaff();const o=req.headers.get('origin');
  if(!u||u.role!=='owner'||(o&&new URL(o).host!==new URL(req.url).host)||!adminReady)return Response.json({error:'Not allowed'},{status:403});
  const b=await req.json().catch(()=>({}));
+ if(b.op==='shopRedirect'){
+  const MARK='<!-- replica-landscapes-redirect -->';
+  const snippet=MARK+`\n{%- unless request.design_mode or request.page_type == 'password' -%}\n<script>(function(){var p=location.pathname;if(/^\\/(checkouts?|orders|account|apps|tools|policies|services|cdn|gift_cards)(\\/|$)/.test(p))return;var m=p.match(/^\\/(products|collections)\\/([^\\/?#]+)/);var to='https://www.replicalandscapes.com'+(m?'/'+m[1]+'/'+m[2]:p.indexOf('/cart')===0?'/cart':'/');location.replace(to);})();</script>\n{%- endunless -%}\n`;
+  const t=await admin<any>(`{themes(first:5,roles:[MAIN]){nodes{id name files(filenames:["layout/theme.liquid"]){nodes{filename body{... on OnlineStoreThemeFileBodyText{content}}}}}}}`);
+  const th=t.themes.nodes[0];if(!th)return Response.json({error:'No live theme'},{status:400});
+  const src:string=th.files.nodes[0]?.body?.content||'';
+  if(!b.apply)return Response.json({theme:th.name,hasFile:!!src,already:src.includes(MARK),len:src.length});
+  if(src.includes(MARK))return Response.json({theme:th.name,already:true});
+  const i=src.search(/<head[^>]*>/i);if(i<0)return Response.json({error:'No <head> in theme.liquid'},{status:400});
+  const at=src.indexOf('>',i)+1;const out=src.slice(0,at)+'\n'+snippet+src.slice(at);
+  const r=await admin<any>(`mutation($id:ID!,$f:[OnlineStoreThemeFilesUpsertFileInput!]!){themeFilesUpsert(themeId:$id,files:$f){upsertedThemeFiles{filename} userErrors{field message}}}`,{id:th.id,f:[{filename:'layout/theme.liquid',body:{type:'TEXT',value:out}}]});
+  userErrors(r.themeFilesUpsert);await audit(u.email,'Added redirect from Shopify storefront to website');
+  return Response.json({theme:th.name,done:true,files:r.themeFilesUpsert.upsertedThemeFiles});}
  if(b.op==='stats')return Response.json(await stats(Math.min(Math.max(Number(b.days)||30,1),120)));
  const d=await admin<any>(Q,{a:b.after||null});const ps=d.products.nodes;const next=d.products.pageInfo.hasNextPage?d.products.pageInfo.endCursor:null;
  if(b.op==='scan'){const hits=ps.flatMap((p:any)=>{const all=[p.title,p.descriptionHtml,p.seo?.title,p.seo?.description].join(' \n ');const m=all.match(new RegExp(OLD.source,'gi'));return m?[{h:p.handle,m:[...new Set(m)].slice(0,4),ctx:(all.replace(/<[^>]+>/g,' ').match(new RegExp('.{0,60}('+OLD.source+').{0,60}','i'))||[''])[0]}]:[];});
