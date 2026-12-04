@@ -81,7 +81,7 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
  const [mode,setMode]=useState<'spread'|'single'>('spread');
  const [leaf,setLeaf]=useState(0);const [page,setPage]=useState(0);
  const [turn,setTurn]=useState<{from:number;to:number;dir:1|-1;drag?:boolean}|null>(null);const leafRef=useRef<HTMLDivElement>(null);const turnRef=useRef<{from:number;to:number;dir:1|-1;drag?:boolean}|null>(null);turnRef.current=turn;const shadeRef=useRef<HTMLDivElement>(null);const drag=useRef<{x:number;y:number;p:number;on:boolean}|null>(null);
- const [size,setSize]=useState({pw:420,ph:594});const [ready,setReady]=useState(false);
+ const [size,setSize]=useState({pw:420,ph:594});const [ready,setReady]=useState(false);const [menu,setMenu]=useState(false);const [q,setQ]=useState('');
  const root=useRef<HTMLDivElement>(null);const touch=useRef<number|null>(null);const busy=useRef(false);
  useEffect(()=>{const fit=()=>{const vw=window.innerWidth,vh=window.innerHeight;const single=vw<860||vw/vh<1.05;setMode(single?'single':'spread');
   const availH=vh-(single?118:128),availW=Math.min(vw*(single?0.94:0.9),1500);const ratio=0.72;
@@ -93,7 +93,7 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
  const next=useCallback(()=>{if(busy.current)return;busy.current=true;setTimeout(()=>busy.current=false,350);if(mode==='spread')setLeaf(l=>Math.min(N,l+1));else goto(page+1);},[mode,N,goto,page]);
  const prev=useCallback(()=>{if(busy.current)return;busy.current=true;setTimeout(()=>busy.current=false,350);if(mode==='spread')setLeaf(l=>Math.max(0,l-1));else goto(page-1);},[mode,goto,page]);
  useEffect(()=>{if(mode==='single')setPage(current);else setLeaf(current%2===0?current/2:(current+1)/2);/* eslint-disable-next-line */},[mode]);
- useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='ArrowRight'||e.key==='PageDown')next();else if(e.key==='ArrowLeft'||e.key==='PageUp')prev();else if(e.key==='Home')goto(0);else if(e.key==='End')goto(pages.length-1);};window.addEventListener('keydown',k);return ()=>window.removeEventListener('keydown',k);},[next,prev,goto,pages.length]);
+ useEffect(()=>{const k=(e:KeyboardEvent)=>{if(menu){if(e.key==='Escape')setMenu(false);return;}if(e.key==='ArrowRight'||e.key==='PageDown')next();else if(e.key==='ArrowLeft'||e.key==='PageUp')prev();else if(e.key==='Home')goto(0);else if(e.key==='End')goto(pages.length-1);};window.addEventListener('keydown',k);return ()=>window.removeEventListener('keydown',k);},[next,prev,goto,pages.length,menu]);
  useEffect(()=>{const h=location.hash.match(/^#p(\d+)$/);if(h)goto(+h[1]);/* eslint-disable-next-line */},[]);
  useEffect(()=>{const t=setTimeout(()=>history.replaceState(null,'',current?'#p'+current:location.pathname),300);return ()=>clearTimeout(t);},[current]);
 
@@ -113,6 +113,11 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
  const full=()=>{const d=document as any;if(d.fullscreenElement)d.exitFullscreen?.();else root.current?.requestFullscreen?.();};
  const label=mode==='spread'?(leaf===0?'Cover':leaf===N?'Back cover':`Pages ${2*leaf-1}–${Math.min(2*leaf,pages.length-1)}`):(page===0?'Cover':`Page ${page}`);
  const contentsPage=pages.findIndex(p=>p.k==='contents');
+ const cats=useMemo(()=>pages.map((p,i)=>p.k==='opener'?{name:p.name,count:p.count,page:i,img:p.img}:null).filter(Boolean) as {name:string;count:number;page:number;img:string}[],[pages]);
+ const index=useMemo(()=>pages.flatMap((p,i)=>p.k==='grid'?p.items.map(it=>({...it,page:i,cat:p.cat})):[]),[pages]);
+ const found=useMemo(()=>{const t=q.trim().toLowerCase();if(t.length<2)return [];const words=t.split(/\s+/);return index.filter(it=>words.every(w=>it.t.toLowerCase().includes(w))).slice(0,40);},[q,index]);
+ const jump=(p:number)=>{setMenu(false);setQ('');goto(p);};
+ const curCat=(()=>{let c='';for(const x of cats){if(x.page<=current)c=x.name;}return c;})();
  const vars={['--pw' as any]:size.pw+'px',['--ph' as any]:size.ph+'px'};
  const offset=mode==='spread'?(leaf===0?-25:leaf===N?25:0):0;
  const leaves=useMemo(()=>Array.from({length:N},(_,i)=>i),[N]);
@@ -122,7 +127,7 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
    <a className="fb-bar-logo" href={SITE} target="_blank" rel="noopener"><img src={LOGO} alt="Replica Landscapes"/></a>
    <span className="fb-bar-title">The Collection</span>
    <nav className="fb-bar-nav">
-    <button type="button" onClick={()=>goto(contentsPage)} aria-label="Contents">Contents</button>
+    <button type="button" className="fb-menu-btn" onClick={()=>setMenu(true)} aria-label="Open menu" aria-expanded={menu}><span className="fb-burger" aria-hidden="true"><i/><i/><i/></span>Menu</button>
     <button type="button" onClick={prev} disabled={current===0} aria-label="Previous page">←</button>
     <span className="fb-bar-count" aria-live="polite">{label}</span>
     <button type="button" onClick={next} disabled={mode==='spread'?leaf===N:page===pages.length-1} aria-label="Next page">→</button>
@@ -156,5 +161,27 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
    <input type="range" min={0} max={pages.length-1} value={current} onChange={e=>goto(+e.target.value)} aria-label="Jump to page"/>
    <span>Updated live · {new Date(updated).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</span>
   </footer>
+  {menu&&<div className="fb-menu" role="dialog" aria-modal="true" aria-label="Catalogue menu" onClick={()=>setMenu(false)} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
+   <div className="fb-menu-panel" onClick={e=>e.stopPropagation()}>
+    <div className="fb-menu-head"><img src={LOGO} alt="Replica Landscapes"/><button type="button" className="fb-menu-x" onClick={()=>setMenu(false)} aria-label="Close menu">✕</button></div>
+    <label className="fb-menu-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search products, e.g. olive tree" autoFocus={typeof window!=='undefined'&&window.innerWidth>860} aria-label="Search products"/></label>
+    {q.trim().length>=2?<div className="fb-menu-results">
+      <p className="fb-menu-label">{found.length?`${found.length===40?'40+':found.length} result${found.length===1?'':'s'}`:'No products match'}</p>
+      {found.map(it=><button type="button" key={it.h} className="fb-menu-hit" onClick={()=>jump(it.page)}><span className="fb-menu-thumb">{it.img?<img src={it.img} alt="" loading="lazy"/>:null}</span><span><b>{it.t}</b><small>{it.cat} · page {it.page}{it.price?` · ${it.price}`:''}</small></span></button>)}
+     </div>:<>
+     <div className="fb-menu-quick">
+      <button type="button" onClick={()=>jump(0)}><b>Cover</b><small>Back to the start</small></button>
+      <button type="button" onClick={()=>jump(contentsPage)}><b>Contents</b><small>Page {contentsPage}</small></button>
+     </div>
+     <p className="fb-menu-label">Collections</p>
+     <div className="fb-menu-cats">{cats.map(c=><button type="button" key={c.name} className={c.name===curCat?'is-cur':''} onClick={()=>jump(c.page)}><span className="fb-menu-cimg"><img src={c.img} alt="" loading="lazy"/></span><span><b>{c.name}</b><small>{c.count} pieces · page {c.page}</small></span></button>)}</div>
+     <div className="fb-menu-quick fb-menu-end">
+      <button type="button" onClick={()=>jump(pages.findIndex(p=>p.k==='bespoke'))}><b>Bespoke &amp; commercial</b><small>Made for your space</small></button>
+      <button type="button" onClick={()=>jump(pages.length-1)}><b>Contact us</b><small>Back cover</small></button>
+     </div>
+     <a className="fb-menu-site" href={SITE} target="_blank" rel="noopener">Visit replicalandscapes.com ↗</a>
+    </>}
+   </div>
+  </div>}
  </div>;
 }
