@@ -116,3 +116,14 @@ html:has(.fb),body:has(.fb){overflow:hidden;height:100%;background:#1d2b22}
 .fb-back-list span{color:#cfd8c3;font-size:.9em;margin-top:.6em}
 .fb-back-note{position:absolute;bottom:2.4em;left:12%;right:12%;font-size:.66em;color:#faf8f388}
 @media (max-width:860px){.fb-bar{gap:8px;padding:10px 12px}.fb-bar-title{display:none}.fb-bar-full{display:none}.fb-bar-logo{padding:6px 10px}.fb-bar-logo img{height:12px}.fb-bar-nav{gap:5px}.fb-bar-nav button{height:32px;min-width:32px;padding:0 10px;font-size:12px}.fb-bar-count{min-width:0;font-size:11.5px;white-space:nowrap}.fb-foot span{display:none}.fb-pg{font-size:calc(var(--pw)/31)}.fb-cover h1{font-size:3.6em}}
+/* phone page turn: the page swings over like paper and follows the finger */
+.fb-single{perspective:1700px;perspective-origin:50% 50%}
+.fb-sleaf{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;z-index:3;will-change:transform;pointer-events:none}
+.fb-sleaf .fb-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fb-sleaf-front{box-shadow:0 10px 30px #00000055}
+.fb-sleaf-back{transform:rotateY(180deg);background:linear-gradient(90deg,#e9e5da 0%,#f7f4ec 35%,#faf8f3 100%);box-shadow:0 10px 30px #00000055}
+.fb-leaf-light{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(90deg,#0000 30%,#ffffff40 62%,#00000026 100%)}
+.fb-base-shade{position:absolute;inset:0;pointer-events:none;opacity:.45;background:linear-gradient(90deg,#0000004d 0%,#00000014 45%,#0000 75%)}
+.fb-stage,.fb-single,.fb-base{touch-action:pan-y pinch-zoom}
+.fb-cur{z-index:2;pointer-events:auto}.fb-under{z-index:1}.fb-incoming{z-index:3}
+.fb-cur .fb-sleaf-front{box-shadow:0 10px 30px #00000055}

@@ -80,7 +80,7 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
  const N=Math.ceil(pages.length/2);
  const [mode,setMode]=useState<'spread'|'single'>('spread');
  const [leaf,setLeaf]=useState(0);const [page,setPage]=useState(0);
- const [turning,setTurning]=useState<{from:number;dir:1|-1}|null>(null);
+ const [turn,setTurn]=useState<{from:number;to:number;dir:1|-1;drag?:boolean}|null>(null);const leafRef=useRef<HTMLDivElement>(null);const turnRef=useRef<{from:number;to:number;dir:1|-1;drag?:boolean}|null>(null);turnRef.current=turn;const shadeRef=useRef<HTMLDivElement>(null);const drag=useRef<{x:number;y:number;p:number;on:boolean}|null>(null);
  const [size,setSize]=useState({pw:420,ph:594});const [ready,setReady]=useState(false);
  const root=useRef<HTMLDivElement>(null);const touch=useRef<number|null>(null);const busy=useRef(false);
  useEffect(()=>{const fit=()=>{const vw=window.innerWidth,vh=window.innerHeight;const single=vw<860||vw/vh<1.05;setMode(single?'single':'spread');
@@ -89,13 +89,27 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
   fit();window.addEventListener('resize',fit);return ()=>window.removeEventListener('resize',fit);},[]);
  // keep both views pointing at the same place
  const current=mode==='spread'?(leaf===0?0:Math.min(2*leaf-1,pages.length-1)):page;
- const goto=useCallback((p:number)=>{p=Math.max(0,Math.min(pages.length-1,p));if(mode==='spread'){setLeaf(p%2===0?p/2:(p+1)/2);}else{if(p===page)return;setTurning({from:page,dir:p>page?1:-1});setPage(p);setTimeout(()=>setTurning(null),700);}},[mode,page,pages.length]);
+ const goto=useCallback((p:number)=>{p=Math.max(0,Math.min(pages.length-1,p));if(mode==='spread'){setLeaf(p%2===0?p/2:(p+1)/2);}else{if(p===page||turn)return;setTurn({from:page,to:p,dir:p>page?1:-1});}},[mode,page,pages.length,turn]);
  const next=useCallback(()=>{if(busy.current)return;busy.current=true;setTimeout(()=>busy.current=false,350);if(mode==='spread')setLeaf(l=>Math.min(N,l+1));else goto(page+1);},[mode,N,goto,page]);
  const prev=useCallback(()=>{if(busy.current)return;busy.current=true;setTimeout(()=>busy.current=false,350);if(mode==='spread')setLeaf(l=>Math.max(0,l-1));else goto(page-1);},[mode,goto,page]);
  useEffect(()=>{if(mode==='single')setPage(current);else setLeaf(current%2===0?current/2:(current+1)/2);/* eslint-disable-next-line */},[mode]);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='ArrowRight'||e.key==='PageDown')next();else if(e.key==='ArrowLeft'||e.key==='PageUp')prev();else if(e.key==='Home')goto(0);else if(e.key==='End')goto(pages.length-1);};window.addEventListener('keydown',k);return ()=>window.removeEventListener('keydown',k);},[next,prev,goto,pages.length]);
  useEffect(()=>{const h=location.hash.match(/^#p(\d+)$/);if(h)goto(+h[1]);/* eslint-disable-next-line */},[]);
  useEffect(()=>{const t=setTimeout(()=>history.replaceState(null,'',current?'#p'+current:location.pathname),300);return ()=>clearTimeout(t);},[current]);
+
+ const SW=0.62;// how far the finger must travel (as a share of the page) for a full turn
+ const setLeaf3d=(p:number,dir:1|-1)=>{const el=leafRef.current;if(!el)return;const deg=dir>0?-180*p:-180*(1-p);el.style.transform=`rotateY(${deg}deg)`;const sh=shadeRef.current;if(sh)sh.style.opacity=String(dir>0?(1-p)*.45:p*.45);const lit=el.querySelector('.fb-leaf-light') as HTMLElement|null;if(lit)lit.style.opacity=String(Math.sin(Math.PI*p)*.5);};
+ const finish=useCallback((t:{from:number;to:number;dir:1|-1},from:number,toEnd:boolean)=>{const el=leafRef.current;const end=toEnd?1:0;if(!el){setTurn(null);return;}
+  const dur=Math.max(220,620*Math.abs(end-from));const start=performance.now();const ease=(x:number)=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  const step=(now:number)=>{const k=Math.min(1,(now-start)/dur);setLeaf3d(from+(end-from)*ease(k),t.dir);if(k<1)requestAnimationFrame(step);else{if(toEnd)setPage(t.to);setTurn(null);}};requestAnimationFrame(step);},[]);
+ useEffect(()=>{if(!turn||turn.drag)return;setLeaf3d(0,turn.dir);requestAnimationFrame(()=>finish(turn,0,true));/* eslint-disable-next-line */},[turn]);
+ const onTS=(e:React.TouchEvent)=>{touch.current=e.touches[0].clientX;if(mode==='single'&&!turnRef.current)drag.current={x:e.touches[0].clientX,y:e.touches[0].clientY,p:0,on:false};};
+ const onTM=(e:React.TouchEvent)=>{const d=drag.current;if(!d||mode!=='single')return;const dx=e.touches[0].clientX-d.x,dy=e.touches[0].clientY-d.y;
+  if(!d.on){if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy))return;const dir:1|-1=dx<0?1:-1;const to=page+dir;if(to<0||to>=pages.length){drag.current=null;return;}d.on=true;const t={from:page,to,dir,drag:true};turnRef.current=t;setTurn(t);return;}
+  const w=size.pw*SW;d.p=Math.max(0,Math.min(1,Math.abs(dx)/w));const t=turnRef.current;if(t)setLeaf3d(d.p,t.dir);};
+ const onTE=(e:React.TouchEvent)=>{const d=drag.current;drag.current=null;
+  if(mode==='single'){const t=turnRef.current;if(d&&d.on&&t){finish(t,d.p,d.p>0.28);touch.current=null;return;}touch.current=null;return;}
+  if(touch.current==null)return;const dx=e.changedTouches[0].clientX-touch.current;touch.current=null;if(Math.abs(dx)>45)(dx<0?next:prev)();};
  const full=()=>{const d=document as any;if(d.fullscreenElement)d.exitFullscreen?.();else root.current?.requestFullscreen?.();};
  const label=mode==='spread'?(leaf===0?'Cover':leaf===N?'Back cover':`Pages ${2*leaf-1}–${Math.min(2*leaf,pages.length-1)}`):(page===0?'Cover':`Page ${page}`);
  const contentsPage=pages.findIndex(p=>p.k==='contents');
@@ -103,7 +117,7 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
  const offset=mode==='spread'?(leaf===0?-25:leaf===N?25:0):0;
  const leaves=useMemo(()=>Array.from({length:N},(_,i)=>i),[N]);
  return <div className={"fb"+(ready?" is-ready":"")} ref={root} style={vars}
-   onTouchStart={e=>{touch.current=e.touches[0].clientX;}} onTouchEnd={e=>{if(touch.current==null)return;const dx=e.changedTouches[0].clientX-touch.current;touch.current=null;if(Math.abs(dx)>45)(dx<0?next:prev)();}}>
+   onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onTouchCancel={onTE}>
   <header className="fb-bar">
    <a className="fb-bar-logo" href={SITE} target="_blank" rel="noopener"><img src={LOGO} alt="Replica Landscapes"/></a>
    <span className="fb-bar-title">The Collection</span>
@@ -127,8 +141,15 @@ export default function Flipbook({pages,updated}:{pages:Pg[];updated:string}){
       </div>;})}
     </div>
    :<div className="fb-single">
-     <div className="fb-face is-on fb-single-page" key={'p'+page} onClick={e=>{const r=(e.currentTarget as HTMLElement).getBoundingClientRect();(e.clientX-r.left<r.width*0.3?prev:next)();}}><PageBody pg={pages[page]} n={page} goto={goto}/></div>
-     {turning&&<div className={'fb-face fb-single-page fb-turn '+(turning.dir>0?'out-next':'out-prev')} key={'t'+turning.from+'-'+page}><PageBody pg={pages[turning.from]} n={turning.from} goto={goto}/></div>}
+     {turn&&turn.dir>0&&<div className="fb-face is-on fb-single-page fb-under" key={'u'+turn.to}><PageBody pg={pages[turn.to]} n={turn.to} goto={goto}/><span className="fb-base-shade" ref={shadeRef}/></div>}
+     <div className="fb-sleaf fb-cur" key={'c'+page} ref={turn&&turn.dir>0?leafRef:undefined} onClick={e=>{if(turnRef.current)return;const r=(e.currentTarget as HTMLElement).getBoundingClientRect();(e.clientX-r.left<r.width*0.3?prev:next)();}}>
+      <div className="fb-face fb-single-page fb-sleaf-front is-on"><PageBody pg={pages[page]} n={page} goto={goto}/><span className="fb-leaf-light"/>{turn&&turn.dir<0&&<span className="fb-base-shade" ref={shadeRef}/>}</div>
+      <div className="fb-face fb-single-page fb-sleaf-back"/>
+     </div>
+     {turn&&turn.dir<0&&<div className="fb-sleaf fb-incoming" key={'i'+turn.to} ref={leafRef} style={{transform:'rotateY(-180deg)'}}>
+      <div className="fb-face fb-single-page fb-sleaf-front is-on"><PageBody pg={pages[turn.to]} n={turn.to} goto={goto}/><span className="fb-leaf-light"/></div>
+      <div className="fb-face fb-single-page fb-sleaf-back"/>
+     </div>}
     </div>}
   </main>
   <footer className="fb-foot">
