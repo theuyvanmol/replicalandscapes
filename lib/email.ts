@@ -1,6 +1,6 @@
 import 'server-only';
 /* Transactional email through Resend (resend.com). Needs RESEND_API_KEY, and EMAIL_FROM once the domain is verified,
-   e.g. "Replica Landscapes <hello@replicaplants.co.uk>". Without a key, nothing is sent and callers show a fallback. */
+   e.g. "Replica Landscapes <info@replicalandscapes.com>". Without a key, nothing is sent and callers show a fallback. */
 export const emailReady=!!process.env.RESEND_API_KEY;
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 export const siteUrl=()=>(process.env.NEXT_PUBLIC_SITE_URL||'https://replicalandscapes.vercel.app').replace(/\/$/,'');

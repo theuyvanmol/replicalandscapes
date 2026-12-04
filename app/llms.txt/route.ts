@@ -7,7 +7,7 @@ export function GET(){const b=(process.env.NEXT_PUBLIC_SITE_URL||'').replace(/\/
 > UK supplier of lifelike artificial trees, plants, topiary, flowers, hedging and living walls, with a bespoke design and installation service for homes, offices, hotels, restaurants and events. Trading for over 15 years from Northumberland.
 
 - Company: Office & Reception Planters Ltd, Ash Tree Farm, Heddon-on-the-Wall, Newcastle upon Tyne NE15 0HE, United Kingdom
-- Phone: 01661 871 481 · Email: sales@replicaplants.co.uk
+- Phone: 01661 871 481 · Email: info@replicalandscapes.com
 - Delivery: UK mainland £7.95, free over £100; usually 3–5 working days, tracked. Worldwide shipping on request.
 - Returns: 14 days to change your mind (see terms).
 - Outdoor use: products marked UV-protected are suitable outdoors. Fire-retardant products are available for commercial spaces.

@@ -6,7 +6,7 @@ export const metadata={title:'Contact Us – Artificial Plants & Trees',descript
 const ERR:Record<string,string>={required:'Please add your name and a short message.',email:'Please check your email address.',busy:'Too many messages in a short time. Please try again in a few minutes, or call us.',offline:'Messages can’t be sent right now. Please call or email us instead.'};
 export default async function Contact({searchParams}:{searchParams:Promise<{sent?:string;e?:string;topic?:string;product?:string}>}){
  const {sent,e,topic,product:ph}=await searchParams;const prod=ph&&/^[a-z0-9-]{1,120}$/.test(ph)?await product(ph).catch(()=>null):null;const pick=TOPICS.includes(topic||'')?topic:'General question';
- const ld={"@context":"https://schema.org","@type":"ContactPage",name:'Contact Replica Landscapes',mainEntity:{"@type":"LocalBusiness",name:'Replica Landscapes',legalName:'Office & Reception Planters Ltd',telephone:'+44 1661 871481',email:'sales@replicaplants.co.uk',address:{"@type":"PostalAddress",streetAddress:'Ash Tree Farm',addressLocality:'Heddon on the Wall',addressRegion:'Northumberland',postalCode:'NE15 0HE',addressCountry:'GB'},areaServed:'GB'}};
+ const ld={"@context":"https://schema.org","@type":"ContactPage",name:'Contact Replica Landscapes',mainEntity:{"@type":"LocalBusiness",name:'Replica Landscapes',legalName:'Office & Reception Planters Ltd',telephone:'+44 1661 871481',email:'info@replicalandscapes.com',address:{"@type":"PostalAddress",streetAddress:'Ash Tree Farm',addressLocality:'Heddon on the Wall',addressRegion:'Northumberland',postalCode:'NE15 0HE',addressCountry:'GB'},areaServed:'GB'}};
  return <StoreShell><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,'\\u003c')}}/>
   <div className="our-story-page ed-page">
    <EdHero crumbs={[['Home','/'],['Contact']]} eyebrow="CONTACT REPLICA LANDSCAPES" title={['Let’s talk',<em key="e">greenery.</em>]}
@@ -14,7 +14,7 @@ export default async function Contact({searchParams}:{searchParams:Promise<{sent
    <section className="ed-contact" id="form">
     <div className="ed-contact-info">
      <div className="ed-contact-block"><p className="eyebrow">01 / CALL US</p><a className="ed-big" href="tel:+441661871481">01661 871 481</a><p>Speak to the team about products, sizing or a project.</p></div>
-     <div className="ed-contact-block"><p className="eyebrow">02 / EMAIL</p><a className="ed-big" href="mailto:sales@replicaplants.co.uk">sales@replicaplants.co.uk</a><p>Send photos and measurements for bespoke work.</p></div>
+     <div className="ed-contact-block"><p className="eyebrow">02 / EMAIL</p><a className="ed-big" href="mailto:info@replicalandscapes.com">info@replicalandscapes.com</a><p>Send photos and measurements for bespoke work.</p></div>
      <div className="ed-contact-block"><p className="eyebrow">03 / FIND US</p><address>Ash Tree Farm<br/>Heddon on the Wall<br/>Newcastle upon Tyne<br/>NE15 0HE</address><a className="text-link" href="https://www.google.com/maps/search/?api=1&query=Ash+Tree+Farm+Heddon+on+the+Wall+NE15+0HE" target="_blank" rel="noopener">Open in Google Maps ↗</a></div>
      <figure className="ed-contact-figure"><GImg slug="lit-artificial-olive-trees-courtyard" sizes="(max-width:900px) 100vw, 40vw"/><figcaption>OLIVE TREES / PRIVATE COURTYARD</figcaption></figure>
     </div>

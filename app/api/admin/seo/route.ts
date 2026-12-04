@@ -27,6 +27,10 @@ export async function POST(req:Request){
   return Response.json({theme:th.name,done:true,files:r.themeFilesUpsert.upsertedThemeFiles});}catch(e){return Response.json({error:String((e as Error).message).slice(0,400)},{status:400});}}
  if(b.op==='stats')return Response.json(await stats(Math.min(Math.max(Number(b.days)||30,1),120)));
  const d=await admin<any>(Q,{a:b.after||null});const ps=d.products.nodes;const next=d.products.pageInfo.hasNextPage?d.products.pageInfo.endCursor:null;
+ if(b.op==='emailSwap'){const EM=/\b(?:worldwide\.sales|nsales|sales|sale|slaes|info|hello)@(?:replicaplants|artificialplants)\.co\.uk/gi;let changed=0;
+  for(const p of ps){const d=p.descriptionHtml||'';if(!EM.test(d)){EM.lastIndex=0;continue;}EM.lastIndex=0;const nd=d.replace(EM,'info@replicalandscapes.com');
+   if(!b.dry){const r=await admin<any>(`mutation($p:ProductUpdateInput!){productUpdate(product:$p){userErrors{field message}}}`,{p:{id:p.id,descriptionHtml:nd}});userErrors(r.productUpdate);}changed++;}
+  if(!b.dry&&changed)revalidateTag('shopify','max');return Response.json({n:ps.length,next,changed});}
  if(b.op==='scan'){const hits=ps.flatMap((p:any)=>{const all=[p.title,p.descriptionHtml,p.seo?.title,p.seo?.description].join(' \n ');const m=all.match(new RegExp(OLD.source,'gi'));return m?[{h:p.handle,m:[...new Set(m)].slice(0,4),ctx:(all.replace(/<[^>]+>/g,' ').match(new RegExp('.{0,60}('+OLD.source+').{0,60}','i'))||[''])[0]}]:[];});
   return Response.json({n:ps.length,next,hits,noSeo:ps.filter((p:any)=>!p.seo?.description).length});}
  if(b.op==='backup'){const tag=String(b.tag||'x').replace(/\W/g,'').slice(0,20);for(const p of ps)await kv('HSET','seo-backup:'+tag,p.id,JSON.stringify({t:p.title,d:p.descriptionHtml,s:p.seo}));return Response.json({n:ps.length,next});}
