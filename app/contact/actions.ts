@@ -6,7 +6,7 @@ import {notifyTeam,alertEmail,adminLink} from '@/lib/notify';
 import {randomBytes} from 'node:crypto';
 import {kvReady} from '@/lib/kv';
 import {rateLimited} from '@/lib/auth';
-import {addEnquiry,TOPICS} from '@/lib/enquiries';import {product as getProduct} from '@/lib/shopify';
+import {addEnquiry,TOPICS} from '@/lib/enquiries';import {tokenProblem,contentProblem,isDuplicate,logBlocked} from '@/lib/antispam';import {product as getProduct} from '@/lib/shopify';
 const str=(fd:FormData,k:string,max:number)=>String(fd.get(k)||'').replace(/\r/g,'').trim().slice(0,max);
 export async function sendEnquiry(fd:FormData){
  if(str(fd,'website',200))redirect('/contact?sent=1#form'); // spam trap
@@ -18,6 +18,8 @@ export async function sendEnquiry(fd:FormData){
  if(!kvReady)back('offline');
  const ip=((await headers()).get('x-forwarded-for')||'').split(',')[0].trim()||'unknown';
  if(await rateLimited('contact',ip))back('busy');
+ const spam=tokenProblem(str(fd,'ft',80))||(str(fd,'hc',10).startsWith('h')?null:'no-js')||contentProblem(name,email,message)||(await isDuplicate(email,message)?'duplicate':null);
+ if(spam){if(spam!=='duplicate')await logBlocked({at:new Date().toISOString(),reason:spam,name,email,phone,topic,message}).catch(()=>{});redirect('/contact?sent=1#form');}
  const ph=str(fd,'product',120);const pr=/^[a-z0-9-]+$/.test(ph)?await getProduct(ph).catch(()=>null):null;
  const prod=pr?{handle:pr.handle,title:pr.title,img:pr.images[0]?.url||''}:undefined;
  await addEnquiry({id:randomBytes(6).toString('hex'),at:new Date().toISOString(),name,email,phone,topic,message,page:str(fd,'from',120),...(prod?{product:prod}:{})});

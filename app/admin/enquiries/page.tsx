@@ -1,8 +1,8 @@
-import AdminShell from '@/components/AdminShell';import {requireStaff} from '@/lib/auth';import {listEnquiries} from '@/lib/enquiries';import {ukFormat} from '@/lib/content';import {toggleRead,removeEnquiry} from './actions';
+import AdminShell from '@/components/AdminShell';import {requireStaff} from '@/lib/auth';import {listEnquiries} from '@/lib/enquiries';import {ukFormat} from '@/lib/content';import {toggleRead,removeEnquiry,restoreBlocked} from './actions';import {listBlocked} from '@/lib/antispam';
 export const metadata={title:'Enquiries · Admin',robots:{index:false,follow:false}};export const dynamic='force-dynamic';
-export default async function Enquiries(){const u=await requireStaff();const list=await listEnquiries();const unread=list.filter(e=>!e.read).length;
+export default async function Enquiries(){const u=await requireStaff();const [list,blocked]=await Promise.all([listEnquiries(),listBlocked()]);const unread=list.filter(e=>!e.read).length;
  return <AdminShell user={u} active="/admin/enquiries" eyebrow={unread?unread+' new':'Inbox'} title="Enquiries">
-  <p className="adm-banner">Messages sent from the Contact page. Reply by email or phone; mark each one as done when it has been handled.</p>
+  <p className="adm-banner">Messages sent from the Contact page. Reply by email or phone; mark each one as done when it has been handled. Spam is filtered out automatically{blocked.count?` (${blocked.count} blocked so far)`:''}.</p>
   {list.length?<ul className="adm-enq">{list.map(e=><li key={e.id} className={e.read?'is-read':''}>
    <div className="adm-enq-head"><span className={'adm-status '+(e.read?'s-draft':'s-live')}>{e.read?'Done':'New'}</span><b>{e.name}</b><span>{e.topic}</span><time>{ukFormat(e.at)}</time></div>
    {e.product&&<a className="adm-enq-prod" href={'/products/'+e.product.handle} target="_blank" rel="noopener">{e.product.img&&<img src={e.product.img+(e.product.img.includes('?')?'&':'?')+'width=160'} alt=""/>}<span><small>Asking about</small><b>{e.product.title}</b></span><em>View ↗</em></a>}<p className="adm-enq-msg">{e.message}</p>
@@ -10,4 +10,8 @@ export default async function Enquiries(){const u=await requireStaff();const lis
     <form action={toggleRead}><input type="hidden" name="id" value={e.id}/><input type="hidden" name="read" value={e.read?'0':'1'}/><button className="adm-clear">{e.read?'Mark as new':'Mark as done'}</button></form>
     {['owner','admin'].includes(u.role)&&<form action={removeEnquiry}><input type="hidden" name="id" value={e.id}/><button className="adm-remove">Delete</button></form>}</div></li>)}</ul>
   :<section className="adm-card adm-empty"><h2>No enquiries yet</h2><p className="adm-muted">When someone sends a message from the Contact page it appears here.</p><a className="adm-clear" href="/contact" target="_blank">Open the Contact page ↗</a></section>}
- </AdminShell>;}
+   {blocked.items.length>0&&<details className="adm-card adm-spam"><summary><b>Blocked as spam</b> · {blocked.items.length} most recent{blocked.count>blocked.items.length?` of ${blocked.count}`:''}. Open to check nothing genuine was caught.</summary>
+   <ul className="adm-enq">{blocked.items.map((b,i)=><li key={i} className="is-read"><div className="adm-enq-head"><span className="adm-status s-draft">{({link:'Link','money':'Money/crypto',pitch:'Sales pitch','name-link':'Link in name',shouting:'All capitals',gibberish:'Gibberish',script:'Foreign script',empty:'Empty','no-token':'Bot (no form)','bad-token':'Bot (forged)','too-fast':'Bot (too fast)',expired:'Old form','no-js':'Bot (no typing)'} as Record<string,string>)[b.reason]||b.reason}</span><b>{b.name}</b><span>{b.topic}</span><time>{ukFormat(b.at)}</time></div>
+    <p className="adm-enq-msg">{b.message.slice(0,400)}</p>
+    <div className="adm-enq-foot"><span>{b.email}</span>{['owner','admin'].includes(u.role)&&<form action={restoreBlocked}><input type="hidden" name="i" value={i}/><button className="adm-clear">Not spam: move to inbox</button></form>}</div></li>)}</ul></details>}
+</AdminShell>;}

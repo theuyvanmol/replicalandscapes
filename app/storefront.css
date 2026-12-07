@@ -936,3 +936,4 @@ html body footer,html body .visual-contact p,html body .visual-contact a{font-si
 @media(max-width:1100px){.rl-foot-top{grid-template-columns:repeat(3,minmax(0,1fr))}.rl-foot-brand{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:6px 40px;align-items:center}.rl-foot-brand .logo-brand{grid-column:1}.rl-foot-tag{margin:0}.rl-foot-blurb,.rl-foot-cta{grid-column:1/-1}.rl-foot-contact{grid-column:1/-1}}
 @media(max-width:640px){.rl-foot{padding:44px 6% 36px}.rl-foot-top{grid-template-columns:1fr 1fr;gap:28px 20px}.rl-foot-brand{display:block}.rl-foot-tag{margin:20px 0 10px}.rl-foot-col a{font-size:13px;line-height:2}}
 .site-footer+footer{margin-top:0!important}
+.adm-spam summary{cursor:pointer;font-size:13.5px;color:var(--muted,#5d6a61)}.adm-spam summary b{color:inherit}.adm-spam[open] summary{margin-bottom:14px}
