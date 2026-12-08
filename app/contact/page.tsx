@@ -4,10 +4,11 @@ import {TOPICS} from '@/lib/enquiries';import {product} from '@/lib/shopify';
 import {sendEnquiry} from './actions';
 import HumanCheck from '@/components/HumanCheck';
 import {formToken} from '@/lib/antispam';
+import GenerateLead from '@/components/GenerateLead';
 export const metadata={title:'Contact Us – Artificial Plants & Trees',description:'Get in touch with Replica Landscapes about artificial trees, plants, hedging, living walls and bespoke installations. Call 01661 871 481 or send us a message.',alternates:{canonical:'/contact'}};
 const ERR:Record<string,string>={required:'Please add your name and a short message.',email:'Please check your email address.',busy:'Too many messages in a short time. Please try again in a few minutes, or call us.',offline:'Messages can’t be sent right now. Please call or email us instead.'};
-export default async function Contact({searchParams}:{searchParams:Promise<{sent?:string;e?:string;topic?:string;product?:string}>}){
- const {sent,e,topic,product:ph}=await searchParams;const prod=ph&&/^[a-z0-9-]{1,120}$/.test(ph)?await product(ph).catch(()=>null):null;const pick=TOPICS.includes(topic||'')?topic:'General question';
+export default async function Contact({searchParams}:{searchParams:Promise<{sent?:string;e?:string;topic?:string;product?:string;lead?:string}>}){
+ const {sent,e,topic,product:ph,lead}=await searchParams;const prod=ph&&/^[a-z0-9-]{1,120}$/.test(ph)?await product(ph).catch(()=>null):null;const pick=TOPICS.includes(topic||'')?topic:'General question';
  const ld={"@context":"https://schema.org","@type":"ContactPage",name:'Contact Replica Landscapes',mainEntity:{"@type":"LocalBusiness",name:'Replica Landscapes',legalName:'Office & Reception Planters Ltd',telephone:'+44 1661 871481',email:'info@replicalandscapes.com',address:{"@type":"PostalAddress",streetAddress:'Ash Tree Farm',addressLocality:'Heddon on the Wall',addressRegion:'Northumberland',postalCode:'NE15 0HE',addressCountry:'GB'},areaServed:'GB'}};
  return <StoreShell><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,'\\u003c')}}/>
   <div className="our-story-page ed-page">
@@ -21,7 +22,7 @@ export default async function Contact({searchParams}:{searchParams:Promise<{sent
      <figure className="ed-contact-figure"><GImg slug="lit-artificial-olive-trees-courtyard" sizes="(max-width:900px) 100vw, 40vw"/><figcaption>OLIVE TREES / PRIVATE COURTYARD</figcaption></figure>
     </div>
     <div className="ed-form-wrap">
-     {sent?<div className="ed-sent" role="status"><p className="eyebrow">MESSAGE RECEIVED</p><h2>Thank you.<br/><em>We’ll be in touch.</em></h2><p>A member of the team will reply as soon as possible, usually within one working day. For anything urgent, call 01661 871 481.</p><a className="text-link" href="/gallery">Browse our projects while you wait ↗</a></div>:
+     {sent?<><GenerateLead lead={lead} formName="contact"/><div className="ed-sent" role="status"><p className="eyebrow">MESSAGE RECEIVED</p><h2>Thank you.<br/><em>We’ll be in touch.</em></h2><p>A member of the team will reply as soon as possible, usually within one working day. For anything urgent, call 01661 871 481.</p><a className="text-link" href="/gallery">Browse our projects while you wait ↗</a></div></>:
      <form action={sendEnquiry} className="ed-form">
       <p className="eyebrow">SEND US A MESSAGE</p><h2>How can<br/><em>we help?</em></h2>
       {e&&ERR[e]&&<p className="ed-err" role="alert">{ERR[e]}</p>}
