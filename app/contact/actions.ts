@@ -24,5 +24,5 @@ export async function sendEnquiry(fd:FormData){
  const prod=pr?{handle:pr.handle,title:pr.title,img:pr.images[0]?.url||''}:undefined;
  await addEnquiry({id:randomBytes(6).toString('hex'),at:new Date().toISOString(),name,email,phone,topic,message,page:str(fd,'from',120),...(prod?{product:prod}:{})});
  after(()=>notifyTeam('enquiries',`New enquiry: ${topic}${prod?' · '+prod.title:''} (${name})`,alertEmail({title:'New enquiry from '+name,lead:topic+(prod?' about '+prod.title:'')+'. Reply to this email to answer them directly.',img:prod?.img?prod.img+(prod.img.includes('?')?'&':'?')+'width=320':undefined,rows:[['Name',name],['Email',email],['Phone',phone],['Topic',topic],['Product',prod?.title||''],['Sent from',str(fd,'from',120)]],body:message,button:'Open in Enquiries',url:adminLink('/admin/enquiries')}),email));
- redirect('/contact?sent=1#form');
+ redirect(`/contact?sent=1&lead=${randomBytes(6).toString('hex')}#form`);
 }
