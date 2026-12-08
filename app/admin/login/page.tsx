@@ -6,11 +6,12 @@ export default async function StaffLogin({searchParams}:{searchParams:Promise<{e
  if(await currentStaff())redirect('/admin');
  if(Number(await kv('SCARD','users:staff'))===0)redirect('/admin/setup');
  const {e}=await searchParams;
- return <AdminAuth title={<>Team<br/><em>sign-in.</em></>} lead="Manage products, customers and the website.">
+ return <AdminAuth title={<>Team<br/><em>sign-in.</em></>} lead="For Replica Landscapes staff: manage orders, products, enquiries and the website.">
   {e&&MSG[e]&&<Notice kind={MSG[e][1]}>{MSG[e][0]}</Notice>}
   <form action={staffLogin} className="auth-form"><label htmlFor="email">Work email</label><input id="email" name="email" type="email" autoComplete="username" required/>
    <label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required/>
    <button className="pill auth-submit">Sign in <span aria-hidden="true">↗</span></button></form>
   <p className="auth-small"><a href="/admin/forgot">Forgotten your password?</a> Locked out completely? Ask the account owner.</p>
+  <p className="auth-small adm-auth-alt">Shopping with us? <a href="/account/login">Customer sign-in is here</a>.</p>
  </AdminAuth>;
 }
