@@ -43,10 +43,14 @@ export const currentStaff=()=>current('staff');
 export async function requireStaff(roles:Role[]=STAFF){const u=await currentStaff();if(!u)redirect('/admin/login');if(!roles.includes(u.role))redirect('/admin?e=role');return u;}
 export async function requireCustomer(){const u=await currentCustomer();if(!u)redirect('/account/login');return u;}
 
-/** Allow 8 attempts per 15 minutes per IP + email. */
+/** Limits attempts three ways: 8 per 15 minutes for one computer + account, 40 per 15 minutes from one
+    computer across all accounts, and 30 per hour on one account from anywhere (stops bot networks
+    spreading guesses across many computers). */
+const bump=async(key:string,ttl:number)=>{const n=Number(await kv('INCR',key));if(n===1)await kv('EXPIRE',key,ttl);return n;};
 export async function rateLimited(scope:string,email:string){
  const ip=((await headers()).get('x-forwarded-for')||'').split(',')[0].trim()||'unknown';
- const key='rl:'+scope+':'+createHash('sha256').update(ip+'|'+email).digest('hex').slice(0,24);
- const n=Number(await kv('INCR',key));if(n===1)await kv('EXPIRE',key,900);return n>8;
+ const h=(v:string)=>createHash('sha256').update(v).digest('hex').slice(0,24);
+ const [a,b,c]=await Promise.all([bump('rl:'+scope+':'+h(ip+'|'+email),900),bump('rl:'+scope+':ip:'+h(ip),900),email?bump('rl:'+scope+':acct:'+h(email),3600):Promise.resolve(0)]);
+ return a>8||b>40||c>30;
 }
 export async function audit(by:string,action:string,detail=''){try{await kv('LPUSH','audit',JSON.stringify({at:new Date().toISOString(),by,action,detail}));await kv('LTRIM','audit',0,499);}catch{}}
