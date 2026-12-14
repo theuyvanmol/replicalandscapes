@@ -3,7 +3,7 @@ import {redirect} from 'next/navigation';
 import {createHash} from 'node:crypto';
 import {kv} from '@/lib/kv';
 import {beginTwoStep} from '@/lib/auth-flows';
-import {normEmail,validEmail,hashPassword,checkPassword,passwordProblem,startSession,endSession,getUser,rateLimited,requireStaff,audit,STAFF,type Role} from '@/lib/auth';
+import {normEmail,validEmail,hashPassword,checkPassword,passwordProblem,startSession,endSession,getUser,rateLimited,requireStaff,audit,STAFF,type Role,DUMMY_HASH} from '@/lib/auth';
 
 // One-time code to create the first owner account. Only works while no staff exist.
 const SETUP_HASH='62da9991cbee7d2c04c63697a75a76acb00eb0a11f69ddfd2645b39cf29a4c74';
@@ -24,7 +24,7 @@ export async function staffLogin(fd:FormData){
  const email=normEmail(String(fd.get('email')||'')), pw=String(fd.get('password')||'');
  if(await rateLimited('staff',email))redirect('/admin/login?e=slow');
  const u=await getUser(email);
- if(!u||!u.pw||!STAFF.includes(u.role)||!checkPassword(pw,u.pw)){await audit(email||'unknown','Failed staff sign-in');redirect('/admin/login?e=wrong');}
+ if(!u||!u.pw||!STAFF.includes(u.role)||!checkPassword(pw,u?.pw||DUMMY_HASH)){await audit(email||'unknown','Failed staff sign-in');redirect('/admin/login?e=wrong');}
  if(u!.tfa==='on')await beginTwoStep(email);
  await kv('HSET','user:'+email,'lastLogin',new Date().toISOString());
  await startSession('staff',{email,role:u!.role});

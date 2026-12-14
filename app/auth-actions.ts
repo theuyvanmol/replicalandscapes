@@ -60,8 +60,8 @@ export async function verifyTwoStep(fd:FormData){
  await kv('HSET','user:'+email,'lastLogin',new Date().toISOString());await startSession('staff',{email:email!,role:u!.role});
  await audit(email!,backup!==null?'Signed in with a backup code':'Signed in (two-step)');redirect(backup!==null?'/admin/security?e=backupused':'/admin');
 }
-export async function startTwoStepSetup(){const me=await requireStaff();await kv('HSET','user:'+me.email,'tfaPending',seal(newTotpSecret()));redirect('/admin/security?setup=1');}
-export async function confirmTwoStepSetup(fd:FormData){const me=await requireStaff();const u=await getUser(me.email);const secret=unseal(u?.tfaPending);if(!secret)redirect('/admin/security');
+export async function startTwoStepSetup(){const me=await requireStaff(undefined,{setup:true});await kv('HSET','user:'+me.email,'tfaPending',seal(newTotpSecret()));redirect('/admin/security?setup=1');}
+export async function confirmTwoStepSetup(fd:FormData){const me=await requireStaff(undefined,{setup:true});const u=await getUser(me.email);const secret=unseal(u?.tfaPending);if(!secret)redirect('/admin/security');
  const step=checkTotp(secret!,str(fd,'code',10));if(step===null)redirect('/admin/security?setup=1&e=code');
  const {codes,stored}=newBackupCodes();
  await kv('HSET','user:'+me.email,'tfa','on','tfaSecret',seal(secret!),'tfaStep',String(step),'tfaBackup',stored);await kv('HDEL','user:'+me.email,'tfaPending');

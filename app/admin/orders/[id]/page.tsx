@@ -4,7 +4,7 @@ import {adminReady,money,shopAdminUrl} from '@/lib/shopify-admin';import {getOrd
 export const metadata={title:'Order · Admin',robots:{index:false,follow:false}};export const dynamic='force-dynamic';
 const dt=(s:string)=>new Date(s).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
 export default async function Order({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{saved?:string;e?:string}>}){
- const u=await requireStaff();const {id}=await params;const {saved,e}=await searchParams;if(!/^\d{1,20}$/.test(id))notFound();
+ const u=await requireStaff(['owner','admin']);const {id}=await params;const {saved,e}=await searchParams;if(!/^\d{1,20}$/.test(id))notFound();
  if(!adminReady)return <AdminShell user={u} active="/admin/orders" title="Order"><ShopNotConnected what="Orders"/></AdminShell>;
  const o=await getOrder('gid://shopify/Order/'+id).catch(()=>null);if(!o)notFound();
  const c=o.totalPriceSet.shopMoney.currencyCode;const m=(x:any)=>money(x?.shopMoney?.amount,c);

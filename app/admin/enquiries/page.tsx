@@ -1,6 +1,6 @@
 import AdminShell from '@/components/AdminShell';import {requireStaff} from '@/lib/auth';import {listEnquiries} from '@/lib/enquiries';import {ukFormat} from '@/lib/content';import {toggleRead,removeEnquiry,restoreBlocked} from './actions';import {listBlocked} from '@/lib/antispam';
 export const metadata={title:'Enquiries · Admin',robots:{index:false,follow:false}};export const dynamic='force-dynamic';
-export default async function Enquiries(){const u=await requireStaff();const [list,blocked]=await Promise.all([listEnquiries(),listBlocked()]);const unread=list.filter(e=>!e.read).length;
+export default async function Enquiries(){const u=await requireStaff(['owner','admin']);const [list,blocked]=await Promise.all([listEnquiries(),listBlocked()]);const unread=list.filter(e=>!e.read).length;
  return <AdminShell user={u} active="/admin/enquiries" eyebrow={unread?unread+' new':'Inbox'} title="Enquiries">
   <p className="adm-banner">Messages sent from the Contact page. Reply by email or phone; mark each one as done when it has been handled. Spam is filtered out automatically{blocked.count?` (${blocked.count} blocked so far)`:''}.</p>
   {list.length?<ul className="adm-enq">{list.map(e=><li key={e.id} className={e.read?'is-read':''}>

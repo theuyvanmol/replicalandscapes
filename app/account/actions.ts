@@ -2,7 +2,7 @@
 import {redirect} from 'next/navigation';
 import {kv} from '@/lib/kv';
 import {sendVerification} from '@/lib/auth-flows';
-import {normEmail,validEmail,hashPassword,checkPassword,passwordProblem,startSession,endSession,getUser,rateLimited,requireCustomer} from '@/lib/auth';
+import {normEmail,validEmail,hashPassword,checkPassword,passwordProblem,startSession,endSession,getUser,rateLimited,requireCustomer,DUMMY_HASH} from '@/lib/auth';
 
 const back=(path:string,e:string,extra='')=>redirect(path+'?e='+e+extra);
 
@@ -25,10 +25,11 @@ export async function login(fd:FormData){
  const email=normEmail(String(fd.get('email')||'')), pw=String(fd.get('password')||'');
  if(await rateLimited('login',email))back('/account/login','slow');
  const u=await getUser(email);
- if(!u||!u.pw||!checkPassword(pw,u.pw))back('/account/login','wrong');
+ if(!u||!u.pw){checkPassword(pw,DUMMY_HASH);back('/account/login','wrong');}
+ if(!checkPassword(pw,u!.pw!))back('/account/login','wrong');
  await kv('HSET','user:'+email,'lastLogin',new Date().toISOString());
  await startSession('customer',{email,role:u!.role});
- const next=String(fd.get('next')||'');redirect(next.startsWith('/')&&!next.startsWith('//')?next:'/account');
+ const next=String(fd.get('next')||'');redirect(/^\/(?![\/\\])[^\s\\]*$/.test(next)?next:'/account');
 }
 export async function logout(){await endSession('customer');redirect('/');}
 export async function updateProfile(fd:FormData){

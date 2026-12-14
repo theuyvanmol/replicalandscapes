@@ -39,8 +39,15 @@ async function current(kind:'customer'|'staff'){
  const {pw,sv,tfaSecret,tfaStep,tfaBackup,tfaPending,...safe}=u;void pw;void sv;void tfaSecret;void tfaStep;void tfaBackup;void tfaPending;return safe as User;
 }
 export const currentCustomer=()=>current('customer');
-export const currentStaff=()=>current('staff');
-export async function requireStaff(roles:Role[]=STAFF){const u=await currentStaff();if(!u)redirect('/admin/login');if(!roles.includes(u.role))redirect('/admin?e=role');return u;}
+/* When the owner requires two-step sign-in for the team, a staff member who hasn't turned it on can only
+   reach the Security page (to set it up) and sign out. Every other admin page, action and API refuses them. */
+async function tfaMissing(u:User){return (u as any).tfa!=='on'&&(await kv<string|null>('GET','settings:require2fa'))==='yes';}
+export async function currentStaff(){const u=await current('staff');if(!u||await tfaMissing(u))return null;return u;}
+export const currentStaffForSetup=()=>current('staff');
+export async function requireStaff(roles:Role[]=STAFF,opts:{setup?:boolean}={}){
+ const u=await current('staff');if(!u)redirect('/admin/login');
+ if(!opts.setup&&await tfaMissing(u!))redirect('/admin/security?e=required');
+ if(!roles.includes(u!.role))redirect('/admin?e=role');return u!;}
 export async function requireCustomer(){const u=await currentCustomer();if(!u)redirect('/account/login');return u;}
 
 /** Limits attempts three ways: 8 per 15 minutes for one computer + account, 40 per 15 minutes from one
@@ -54,3 +61,5 @@ export async function rateLimited(scope:string,email:string){
  return a>8||b>40||c>30;
 }
 export async function audit(by:string,action:string,detail=''){try{await kv('LPUSH','audit',JSON.stringify({at:new Date().toISOString(),by,action,detail}));await kv('LTRIM','audit',0,499);}catch{}}
+/** A real hash of a random password, so failed sign-ins for unknown accounts take as long as real ones. */
+export const DUMMY_HASH=hashPassword(randomBytes(12).toString('hex'));

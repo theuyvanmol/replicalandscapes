@@ -20,7 +20,8 @@ const okEmail=(e:string)=>/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e);
 export async function newImportKey(){const k=randomBytes(24).toString('hex');await kv('SET','import:key',k,'EX',3*3600);return k;}
 export async function revokeImportKey(){await kv('DEL','import:key');}
 export async function importKeyTtl(){return Number(await kv('TTL','import:key'))||0;}
-export async function checkImportKey(given:string){const k=await kv<string|null>('GET','import:key');if(!k||!given||given.length!==k.length)return false;return timingSafeEqual(Buffer.from(k),Buffer.from(given));}
+export async function checkImportKey(given:string){return false;/* the one-off import is finished: no key is accepted any more */
+const k=await kv<string|null>('GET','import:key');if(!k||!given||given.length!==k.length)return false;return timingSafeEqual(Buffer.from(k),Buffer.from(given));}
 
 export async function importBatch(kind:string,items:any[]):Promise<{saved:number;skipped:number}>{
  let saved=0,skipped=0;const cmds:(string|number)[][]=[];

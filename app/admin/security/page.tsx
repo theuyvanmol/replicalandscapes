@@ -4,7 +4,7 @@ import {startTwoStepSetup,confirmTwoStepSetup,turnOffTwoStep,newBackupCodesActio
 export const metadata={title:'Security · Admin',robots:{index:false,follow:false}};export const dynamic='force-dynamic';
 const M:Record<string,[string,'ok'|'error']>={code:['That code isn’t right. Use the newest code in your app.','error'],required:['Two-step sign-in is required for the team. Please turn it on below.','error'],selffirst:['Turn on two-step sign-in for yourself first.','error'],backupused:['You signed in with a backup code. Each code works once; make new ones below if you are running low.','ok'],off:['Two-step sign-in is off.','ok'],'1':['Saved.','ok']};
 export default async function Security({searchParams}:{searchParams:Promise<{setup?:string;codes?:string;e?:string;saved?:string}>}){
- const me=await requireStaff();const {setup,codes,e,saved}=await searchParams;const u=await getUser(me.email);const on=u?.tfa==='on';
+ const me=await requireStaff(undefined,{setup:true});const {setup,codes,e,saved}=await searchParams;const u=await getUser(me.email);const on=u?.tfa==='on';
  const pending=setup?unseal(u?.tfaPending):null;
  let shown:string[]=[];if(codes){const box=await kv<string|null>('GET','tfa:show:'+me.email);if(box){shown=(unseal(box)||'').split(',').filter(Boolean);await kv('DEL','tfa:show:'+me.email);}}
  const left=on&&u?.tfaBackup?JSON.parse(u.tfaBackup).length:0;

@@ -4,7 +4,7 @@ export const metadata={title:'Orders · Admin',robots:{index:false,follow:false}
 const dt=(s:string)=>new Date(s).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const fin=(s:string)=>({PAID:'Paid',PENDING:'Payment pending',REFUNDED:'Refunded',PARTIALLY_REFUNDED:'Part refunded',AUTHORIZED:'Authorised',VOIDED:'Voided',PARTIALLY_PAID:'Part paid'} as Record<string,string>)[s]||s.toLowerCase().replace(/_/g,' ');
 const ful=(s:string)=>({UNFULFILLED:'To send',FULFILLED:'Sent',PARTIALLY_FULFILLED:'Part sent',IN_PROGRESS:'In progress',ON_HOLD:'On hold',SCHEDULED:'Scheduled',RESTOCKED:'Restocked'} as Record<string,string>)[s]||s.toLowerCase().replace(/_/g,' ');
-export default async function Orders({searchParams}:{searchParams:Promise<{f?:string;q?:string;after?:string}>}){const u=await requireStaff();const {f='unfulfilled',q='',after}=await searchParams;
+export default async function Orders({searchParams}:{searchParams:Promise<{f?:string;q?:string;after?:string}>}){const u=await requireStaff(['owner','admin']);const {f='unfulfilled',q='',after}=await searchParams;
  const filter=(['unfulfilled','open','all'].includes(f)?f:'unfulfilled') as 'unfulfilled'|'open'|'all';
  let data:{rows:OrderRow[];next:string|null}|null=null,error='';if(adminReady){try{data=await listOrders(filter,q,after);}catch(e){error=(e as Error).message;}}
  return <AdminShell user={u} active="/admin/orders" eyebrow="Shopify" title="Orders">
