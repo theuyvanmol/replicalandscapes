@@ -1,11 +1,16 @@
 import {NextResponse,type NextRequest} from 'next/server';
+import {HOLDING_HTML} from './lib/holding-page';
 /* Runs before every page request.
    1. Visits from China are refused (the site only sells in the UK; this traffic is bots and scrapers).
    2. Probes for other platforms' admin files (WordPress, .env, .git...) are refused straight away.
    3. The team area (/admin and its data) only opens from the countries the team works in
       (UK and Thailand; set ADMIN_COUNTRIES in Vercel to change, e.g. "GB,TH,ES").
    4. Changes sent to the site's data endpoints must come from the site itself (blocks cross-site forgery).
-   5. The team area and data endpoints are never indexed by search engines. */
+   5. The team area and data endpoints are never indexed by search engines.
+   6. Holding page: while on, every public page shows the 'back shortly' page
+      (status 503 so Google treats it as temporary). The team area, data endpoints and webhooks keep working.
+      To bring the site back: add SITE_HOLD=off in Vercel and redeploy (or change the default below to 'off'). */
+const HOLD=(process.env.SITE_HOLD||'on').toLowerCase()!=='off'; // ON until payment is settled (Dec 2026)
 const BLOCKED_COUNTRIES=new Set(['CN']);
 const ADMIN_COUNTRIES=new Set((process.env.ADMIN_COUNTRIES||'GB,TH').split(',').map(s=>s.trim().toUpperCase()).filter(Boolean));
 const PROBES=/^\/(wp-admin|wp-login\.php|wp-content|wp-includes|xmlrpc\.php|\.env|\.git|\.aws|\.ssh|phpmyadmin|pma|admin\.php|config\.php|vendor\/phpunit|cgi-bin|server-status|actuator|\.DS_Store)/i;
@@ -23,6 +28,7 @@ export function proxy(req:NextRequest){
   const o=req.headers.get('origin');const site=req.headers.get('sec-fetch-site');
   if((o&&new URL(o).host!==req.nextUrl.host)||site==='cross-site')return deny('Cross-site request refused.');
  }
+ if(HOLD&&!team&&!p.startsWith('/api/'))return new NextResponse(HOLDING_HTML,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'86400','X-Robots-Tag':'noindex'}});
  const res=NextResponse.next();
  if(team||p.startsWith('/api/'))res.headers.set('X-Robots-Tag','noindex, nofollow');
  return res;
