@@ -1,5 +1,7 @@
 'use server';
 import {redirect} from 'next/navigation';
+import {headers} from 'next/headers';
+import {logVisit} from '@/lib/visit-log';
 import {createHash} from 'node:crypto';
 import {kv} from '@/lib/kv';
 import {beginTwoStep} from '@/lib/auth-flows';
@@ -29,6 +31,7 @@ export async function staffLogin(fd:FormData){
  await kv('HSET','user:'+email,'lastLogin',new Date().toISOString());
  await startSession('staff',{email,role:u!.role});
  await audit(email,'Signed in');
+ await logVisit(await headers(),'signin','/admin',u!.name||email);
  if(await kv('GET','settings:require2fa')==='yes')redirect('/admin/security?e=required');
  redirect('/admin');
 }

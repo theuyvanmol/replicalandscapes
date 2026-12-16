@@ -1,5 +1,6 @@
-import {NextResponse,type NextRequest} from 'next/server';
+import {NextResponse,type NextRequest,type NextFetchEvent} from 'next/server';
 import {HOLDING_HTML} from './lib/holding-page';
+import {logVisit} from './lib/visit-log';
 /* Runs before every page request.
    1. Visits from China are refused (the site only sells in the UK; this traffic is bots and scrapers).
    2. Probes for other platforms' admin files (WordPress, .env, .git...) are refused straight away.
@@ -16,7 +17,7 @@ const ADMIN_COUNTRIES=new Set((process.env.ADMIN_COUNTRIES||'GB,TH').split(',').
 const PROBES=/^\/(wp-admin|wp-login\.php|wp-content|wp-includes|xmlrpc\.php|\.env|\.git|\.aws|\.ssh|phpmyadmin|pma|admin\.php|config\.php|vendor\/phpunit|cgi-bin|server-status|actuator|\.DS_Store)/i;
 const CROSS_OK=/^\/api\/(webhooks\/|unsubscribe)/;
 const deny=(msg:string,status=403)=>new NextResponse(msg,{status,headers:{'Cache-Control':'no-store','Content-Type':'text/plain; charset=utf-8','X-Robots-Tag':'noindex, nofollow'}});
-export function proxy(req:NextRequest){
+export function proxy(req:NextRequest,ev:NextFetchEvent){
  const p=req.nextUrl.pathname;
  if(PROBES.test(p))return deny('Not found',404);
  if(p.startsWith('/api/webhooks/'))return NextResponse.next();
@@ -28,7 +29,10 @@ export function proxy(req:NextRequest){
   const o=req.headers.get('origin');const site=req.headers.get('sec-fetch-site');
   if((o&&new URL(o).host!==req.nextUrl.host)||site==='cross-site')return deny('Cross-site request refused.');
  }
- if(HOLD&&!team&&!p.startsWith('/api/'))return new NextResponse(HOLDING_HTML,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'86400','X-Robots-Tag':'noindex'}});
+ if(HOLD&&!team&&!p.startsWith('/api/')){
+  if(req.method==='GET'&&!req.headers.get('next-router-prefetch')&&req.headers.get('purpose')!=='prefetch')ev.waitUntil(logVisit(req.headers,'view',p));
+  return new NextResponse(HOLDING_HTML,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'86400','X-Robots-Tag':'noindex'}});
+ }
  const res=NextResponse.next();
  if(team||p.startsWith('/api/'))res.headers.set('X-Robots-Tag','noindex, nofollow');
  return res;

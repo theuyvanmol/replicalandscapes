@@ -1,0 +1,35 @@
+import AdminShell from '@/components/AdminShell';import {requireStaff} from '@/lib/auth';import {kv,kvReady} from '@/lib/kv';import {VISIT_KEY,type Visit} from '@/lib/visit-log';
+export const metadata={title:'Visits while paused · Admin',robots:{index:false,follow:false}};export const dynamic='force-dynamic';
+const COUNTRY:Record<string,string>={GB:'UK',TH:'Thailand',US:'USA',IE:'Ireland',FR:'France',DE:'Germany',NL:'Netherlands',ES:'Spain',IN:'India',SG:'Singapore',CA:'Canada',AU:'Australia'};
+const when=(t:string)=>new Date(t).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const ago=(t:string)=>{const m=Math.round((Date.now()-+new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago';};
+const place=(v:Visit)=>[v.ci,COUNTRY[v.c]||v.c].filter(Boolean).join(', ')||'Unknown';
+export default async function Visits({searchParams}:{searchParams:Promise<{all?:string;bots?:string}>}){
+ const u=await requireStaff(['owner','admin']);const {all,bots}=await searchParams;
+ const raw=kvReady?((await kv<string[]>('LRANGE',VISIT_KEY,0,4999))||[]):[];
+ const items=raw.map(s=>{try{return JSON.parse(s) as Visit}catch{return null}}).filter(Boolean) as Visit[];
+ const signins=items.filter(v=>v.k==='signin');
+ const views=items.filter(v=>v.k==='view'&&(bots||!v.bot)&&(all||v.c!=='TH'));
+ const botCount=items.filter(v=>v.k==='view'&&v.bot).length;
+ const uniq=new Set(views.map(v=>v.v)).size;const uk=views.filter(v=>v.c==='GB').length;
+ const per=new Map<string,number>();views.forEach(v=>per.set(v.v,(per.get(v.v)||0)+1));
+ const towns=[...views.reduce((m,v)=>m.set(place(v),(m.get(place(v))||0)+1),new Map<string,number>())].sort((a,b)=>b[1]-a[1]).slice(0,10);
+ const link=(a:boolean,b:boolean)=>'/admin/visits?'+[a&&'all=1',b&&'bots=1'].filter(Boolean).join('&');
+ return <AdminShell user={u} active="/admin/visits" eyebrow="While the website is paused" title="Visits to the holding page">
+  <p style={{margin:'-6px 0 18px',color:'#22382cb3',fontSize:14}}>Every time someone tries to open the website, it’s listed here. Times are UK time. {all?<a href={link(false,!!bots)}>Hide Thailand (our team)</a>:<a href={link(true,!!bots)}>Include Thailand (our team)</a>} · {bots?<a href={link(!!all,false)}>Hide bots</a>:<a href={link(!!all,true)}>Show bots ({botCount})</a>}</p>
+  <div className="adm-stats">
+   <div className="adm-stat"><small>Visits</small><b>{views.length}</b><span>people, not bots</span></div>
+   <div className="adm-stat"><small>Different visitors</small><b>{uniq}</b><span>grouped by device</span></div>
+   <div className="adm-stat"><small>From the UK</small><b>{uk}</b><span>{views.length?Math.round(uk/views.length*100):0}% of visits</span></div>
+   <div className="adm-stat"><small>Last visit</small><b style={{fontSize:22}}>{views[0]?ago(views[0].t):'None yet'}</b><span>{views[0]?place(views[0]):''}</span></div>
+  </div>
+  <div className="adm-cols">
+   <section className="adm-card"><h2>Where from</h2>{towns.length?<ul style={{listStyle:'none',padding:0,margin:0,display:'grid',gap:8}}>{towns.map(([t,n])=><li key={t} style={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid var(--line)',paddingBottom:6}}><span>{t}</span><b>{n}</b></li>)}</ul>:<p>No visits yet.</p>}</section>
+   <section className="adm-card"><h2>Team sign-ins</h2><p style={{fontSize:13,color:'#22382cb3',margin:0}}>The team area is still open, so this shows if anyone goes in there instead.</p>{signins.length?<ul style={{listStyle:'none',padding:0,margin:0,display:'grid',gap:8}}>{signins.slice(0,15).map((v,i)=><li key={i} style={{display:'flex',justifyContent:'space-between',gap:10,borderBottom:'1px solid var(--line)',paddingBottom:6}}><span><b>{v.who}</b> · {place(v)}</span><span>{when(v.t)}</span></li>)}</ul>:<p>No sign-ins since the page went up.</p>}</section>
+  </div>
+  <section className="adm-card" style={{marginTop:18,overflowX:'auto'}}><h2>Latest visits</h2>
+   {views.length?<table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}><thead><tr style={{textAlign:'left'}}>{['When','Where','Page they tried','Came from','Device','Visitor'].map(h=><th key={h} style={{padding:'8px 10px',borderBottom:'1px solid var(--line)',fontWeight:600}}>{h}</th>)}</tr></thead>
+   <tbody>{views.slice(0,200).map((v,i)=><tr key={i}>{[when(v.t),place(v),v.p,v.ref||'Typed in / bookmark',v.dev,'#'+v.v+((per.get(v.v)||0)>1?' · '+per.get(v.v)+' visits':'')].map((c,j)=><td key={j} style={{padding:'8px 10px',borderBottom:'1px solid var(--line)',verticalAlign:'top'}}>{c}</td>)}</tr>)}</tbody></table>:<p>No visits yet. They’ll appear here as soon as someone opens the website.</p>}
+  </section>
+ </AdminShell>;
+}
