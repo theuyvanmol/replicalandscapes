@@ -3,12 +3,23 @@ export const metadata={title:'Visits while paused · Admin',robots:{index:false,
 const COUNTRY:Record<string,string>={GB:'UK',TH:'Thailand',US:'USA',IE:'Ireland',FR:'France',DE:'Germany',NL:'Netherlands',ES:'Spain',IN:'India',SG:'Singapore',CA:'Canada',AU:'Australia'};
 const when=(t:string)=>new Date(t).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const ago=(t:string)=>{const m=Math.round((Date.now()-+new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago';};
+/* Distance (km) from Ash Tree Farm East, Heddon-on-the-Wall NE15 0HE. Locations come from the visitor's internet connection: town-level, not exact. */
+const HOME={la:54.997,lo:-1.797};
+const km=(la?:number,lo?:number)=>{if(la==null||lo==null||!isFinite(la)||!isFinite(lo))return null;const R=6371,r=Math.PI/180,dLa=(la-HOME.la)*r,dLo=(lo-HOME.lo)*r;const a=Math.sin(dLa/2)**2+Math.cos(HOME.la*r)*Math.cos(la*r)*Math.sin(dLo/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(a)));};
+const NE=/newcastle|gateshead|heddon|hexham|prudhoe|wylam|ponteland|blaydon|ryton|throckley|whickham|corbridge|cramlington|sunderland|durham|morpeth|shields|tynemouth|wallsend|consett|stanley/i;
+const near=(city:string,d:number|null)=>(d!=null&&d<=30)||NE.test(city);
 const place=(v:Visit)=>[v.ci,COUNTRY[v.c]||v.c].filter(Boolean).join(', ')||'Unknown';
 export default async function Visits({searchParams}:{searchParams:Promise<{all?:string;bots?:string}>}){
  const u=await requireStaff(['owner','admin']);const {all,bots}=await searchParams;
  const raw=kvReady?((await kv<string[]>('LRANGE',VISIT_KEY,0,4999))||[]):[];
  const items=raw.map(s=>{try{return JSON.parse(s) as Visit}catch{return null}}).filter(Boolean) as Visit[];
  const signins=items.filter(v=>v.k==='signin');
+ const lp=kvReady?((await kv<string[]>('HGETALL','livepage'))||[]):[];const week=Date.now()-7*864e5;
+ const earlier:{t:number;p:string;c:string;city:string;d:number|null}[]=[];
+ for(let i=0;i<lp.length;i+=2){const [p,c,ts,la,lo,ci]=String(lp[i+1]).split('|');const t=Number(ts);if(!t||t<week)continue;earlier.push({t,p,c,city:ci||'',d:km(la?Number(la):undefined,lo?Number(lo):undefined)});}
+ earlier.sort((a,b)=>b.t-a.t);
+ const nearEarlier=earlier.filter(e=>e.c==='GB'&&near(e.city,e.d));
+ const nearHold=items.filter(v=>v.k==='view'&&!v.bot&&v.c==='GB'&&near(v.ci,km(v.la,v.lo)));
  const views=items.filter(v=>v.k==='view'&&(bots||!v.bot)&&(all||v.c!=='TH'));
  const botCount=items.filter(v=>v.k==='view'&&v.bot).length;
  const uniq=new Set(views.map(v=>v.v)).size;const uk=views.filter(v=>v.c==='GB').length;
@@ -27,6 +38,13 @@ export default async function Visits({searchParams}:{searchParams:Promise<{all?:
    <section className="adm-card"><h2>Where from</h2>{towns.length?<ul style={{listStyle:'none',padding:0,margin:0,display:'grid',gap:8}}>{towns.map(([t,n])=><li key={t} style={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid var(--line)',paddingBottom:6}}><span>{t}</span><b>{n}</b></li>)}</ul>:<p>No visits yet.</p>}</section>
    <section className="adm-card"><h2>Team sign-ins</h2><p style={{fontSize:13,color:'#22382cb3',margin:0}}>The team area is still open, so this shows if anyone goes in there instead.</p>{signins.length?<ul style={{listStyle:'none',padding:0,margin:0,display:'grid',gap:8}}>{signins.slice(0,15).map((v,i)=><li key={i} style={{display:'flex',justifyContent:'space-between',gap:10,borderBottom:'1px solid var(--line)',paddingBottom:6}}><span><b>{v.who}</b> · {place(v)}</span><span>{when(v.t)}</span></li>)}</ul>:<p>No sign-ins since the page went up.</p>}</section>
   </div>
+  <section className="adm-card" style={{marginTop:18,border:'1px solid #667a4d'}}><h2>Near Heddon-on-the-Wall / Newcastle (last 7 days)</h2>
+   <p style={{fontSize:13,color:'#22382cb3',margin:0}}>Visitors whose connection places them within about 30 km of Ash Tree Farm East (NE15 0HE) or in a Tyneside town. Internet locations are town-level: someone at the farm usually shows as “Newcastle upon Tyne” or a nearby town, and phones on mobile data can show a bigger city.</p>
+   {nearHold.length+nearEarlier.length?<table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}><thead><tr style={{textAlign:'left'}}>{['When (UK)','Town','Distance','Page','Seen on'].map(h=><th key={h} style={{padding:'8px 10px',borderBottom:'1px solid var(--line)',fontWeight:600}}>{h}</th>)}</tr></thead><tbody>
+    {nearHold.map((v,i)=><tr key={'h'+i}>{[when(v.t),v.ci||'Unknown',km(v.la,v.lo)!=null?km(v.la,v.lo)+' km':'–',v.p,'Holding page'].map((c,j)=><td key={j} style={{padding:'8px 10px',borderBottom:'1px solid var(--line)'}}>{c}</td>)}</tr>)}
+    {nearEarlier.map((e,i)=><tr key={'e'+i}>{[when(new Date(e.t).toISOString()),e.city||'Unknown',e.d!=null?e.d+' km':'–',e.p,'Website (before pause)'].map((c,j)=><td key={j} style={{padding:'8px 10px',borderBottom:'1px solid var(--line)'}}>{c}</td>)}</tr>)}
+   </tbody></table>:<p><b>No one from that area this week</b> in the records available ({earlier.length} earlier visits with a location checked, plus every visit since the pause).</p>}
+  </section>
   <section className="adm-card" style={{marginTop:18,overflowX:'auto'}}><h2>Latest visits</h2>
    {views.length?<table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}><thead><tr style={{textAlign:'left'}}>{['When','Where','Page they tried','Came from','Device','Visitor'].map(h=><th key={h} style={{padding:'8px 10px',borderBottom:'1px solid var(--line)',fontWeight:600}}>{h}</th>)}</tr></thead>
    <tbody>{views.slice(0,200).map((v,i)=><tr key={i}>{[when(v.t),place(v),v.p,v.ref||'Typed in / bookmark',v.dev,'#'+v.v+((per.get(v.v)||0)>1?' · '+per.get(v.v)+' visits':'')].map((c,j)=><td key={j} style={{padding:'8px 10px',borderBottom:'1px solid var(--line)',verticalAlign:'top'}}>{c}</td>)}</tr>)}</tbody></table>:<p>No visits yet. They’ll appear here as soon as someone opens the website.</p>}
