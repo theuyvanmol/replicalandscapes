@@ -13,6 +13,12 @@ export default async function Visits({searchParams}:{searchParams:Promise<{all?:
  const u=await requireStaff(['owner','admin']);const {all,bots}=await searchParams;
  const raw=kvReady?((await kv<string[]>('LRANGE',VISIT_KEY,0,4999))||[]):[];
  const items=raw.map(s=>{try{return JSON.parse(s) as Visit}catch{return null}}).filter(Boolean) as Visit[];
+ // Extra bot signs: the same device hitting the same page twice within 3 seconds (uptime checkers), or no recognisable device.
+ items.forEach((v,i)=>{if(v.k!=='view'||v.bot)return;const t=+new Date(v.t);if(v.dev==='Other · Other'||items.some((w,j)=>j!==i&&w.v===v.v&&w.p===v.p&&Math.abs(+new Date(w.t)-t)<3000))v.bot=true;});
+ const days=Array.from({length:7},(_,i)=>'bots:'+new Date(Date.now()-i*864e5).toISOString().slice(0,10));
+ const blockedRaw=kvReady?await Promise.all(days.map(k=>kv<string[]>('HGETALL',k).catch(()=>[]))):[];
+ const blockedBy=new Map<string,number>();blockedRaw.forEach(a=>{for(let i=0;a&&i<a.length;i+=2)blockedBy.set(a[i],(blockedBy.get(a[i])||0)+Number(a[i+1]))});
+ const blockedTotal=[...blockedBy.values()].reduce((a,b)=>a+b,0);
  const signins=items.filter(v=>v.k==='signin');
  const lp=kvReady?((await kv<string[]>('HGETALL','livepage'))||[]):[];const week=Date.now()-7*864e5;
  const earlier:{t:number;p:string;c:string;city:string;d:number|null}[]=[];
@@ -28,10 +34,11 @@ export default async function Visits({searchParams}:{searchParams:Promise<{all?:
  const link=(a:boolean,b:boolean)=>'/admin/visits?'+[a&&'all=1',b&&'bots=1'].filter(Boolean).join('&');
  return <AdminShell user={u} active="/admin/visits" eyebrow="While the website is paused" title="Visits to the holding page">
   <p style={{margin:'-6px 0 18px',color:'#22382cb3',fontSize:14}}>Every time someone tries to open the website, it’s listed here. Times are UK time. {all?<a href={link(false,!!bots)}>Hide Thailand (our team)</a>:<a href={link(true,!!bots)}>Include Thailand (our team)</a>} · {bots?<a href={link(!!all,false)}>Hide bots</a>:<a href={link(!!all,true)}>Show bots ({botCount})</a>}</p>
-  <div className="adm-stats">
+  <div className="adm-stats" style={{gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))"}}>
    <div className="adm-stat"><small>Visits</small><b>{views.length}</b><span>people, not bots</span></div>
    <div className="adm-stat"><small>Different visitors</small><b>{uniq}</b><span>grouped by device</span></div>
    <div className="adm-stat"><small>From the UK</small><b>{uk}</b><span>{views.length?Math.round(uk/views.length*100):0}% of visits</span></div>
+   <div className="adm-stat"><small>Bots blocked</small><b>{blockedTotal}</b><span>last 7 days{blockedBy.size?' · most: '+[...blockedBy].sort((a,b)=>b[1]-a[1])[0][0]:''}</span></div>
    <div className="adm-stat"><small>Last visit</small><b style={{fontSize:22}}>{views[0]?ago(views[0].t):'None yet'}</b><span>{views[0]?place(views[0]):''}</span></div>
   </div>
   <div className="adm-cols">

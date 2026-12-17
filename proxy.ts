@@ -1,6 +1,7 @@
 import {NextResponse,type NextRequest,type NextFetchEvent} from 'next/server';
 import {HOLDING_HTML} from './lib/holding-page';
-import {logVisit} from './lib/visit-log';
+import {logVisit,countBlocked} from './lib/visit-log';
+import {screen} from './lib/bots';
 /* Runs before every page request.
    1. Visits from China are refused (the site only sells in the UK; this traffic is bots and scrapers).
    2. Probes for other platforms' admin files (WordPress, .env, .git...) are refused straight away.
@@ -8,7 +9,9 @@ import {logVisit} from './lib/visit-log';
       (UK and Thailand; set ADMIN_COUNTRIES in Vercel to change, e.g. "GB,TH,ES").
    4. Changes sent to the site's data endpoints must come from the site itself (blocks cross-site forgery).
    5. The team area and data endpoints are never indexed by search engines.
-   6. Holding page: while on, every public page shows the 'back shortly' page
+   6. Bots: scrapers, SEO crawlers, scripts, fake browsers and server farms are refused (lib/bots.ts).
+      Google, Bing, AI search assistants and link previews are still let in so rankings and shared links work.
+   7. Holding page: while on, every public page shows the 'back shortly' page
       (status 503 so Google treats it as temporary). The team area, data endpoints and webhooks keep working.
       To bring the site back: add SITE_HOLD=off in Vercel and redeploy (or change the default below to 'off'). */
 const HOLD=(process.env.SITE_HOLD||'on').toLowerCase()!=='off'; // ON until payment is settled (Dec 2026)
@@ -23,6 +26,11 @@ export function proxy(req:NextRequest,ev:NextFetchEvent){
  if(p.startsWith('/api/webhooks/'))return NextResponse.next();
  const cc=req.headers.get('x-vercel-ip-country')||'';
  if(BLOCKED_COUNTRIES.has(cc))return deny('This website is not available in your region.');
+ if(!CROSS_OK.test(p)){
+  let city='';try{city=decodeURIComponent(req.headers.get('x-vercel-ip-city')||'')}catch{}
+  const b=screen(req.headers,city);
+  if(b.block){ev.waitUntil(countBlocked(b.why));return deny('Automated access is not allowed.');}
+ }
  const team=p==='/admin'||p.startsWith('/admin/')||p.startsWith('/api/admin/');
  if(team&&cc&&!ADMIN_COUNTRIES.has(cc))return deny('Not available.');
  if(p.startsWith('/api/')&&!['GET','HEAD','OPTIONS'].includes(req.method)&&!CROSS_OK.test(p)){
