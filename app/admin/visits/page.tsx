@@ -16,7 +16,7 @@ export default async function Visits({searchParams}:{searchParams:Promise<{all?:
  const raw=kvReady?((await kv<string[]>('LRANGE',VISIT_KEY,0,4999))||[]):[];
  const items=raw.map(s=>{try{return JSON.parse(s) as Visit}catch{return null}}).filter(Boolean) as Visit[];
  // Extra bot signs: the same device hitting the same page twice within 3 seconds (uptime checkers), or no recognisable device.
- items.forEach((v,i)=>{if(v.k!=='view'||v.bot)return;const t=+new Date(v.t);if(v.dev==='Other · Other'||items.some((w,j)=>j!==i&&w.v===v.v&&w.p===v.p&&Math.abs(+new Date(w.t)-t)<3000))v.bot=true;});
+ items.forEach((v,i)=>{if(v.k!=='view'||v.bot)return;const t=+new Date(v.t);if(v.dev==='Other · Other'||/(^|\.)replicalandscapes\.com$/.test(v.ref)||items.some((w,j)=>j!==i&&w.v===v.v&&w.p===v.p&&Math.abs(+new Date(w.t)-t)<3000))v.bot=true;});
  const days=Array.from({length:7},(_,i)=>'bots:'+new Date(Date.now()-i*864e5).toISOString().slice(0,10));
  const blockedRaw=kvReady?await Promise.all(days.map(k=>kv<string[]>('HGETALL',k).catch(()=>[]))):[];
  const blockedBy=new Map<string,number>();blockedRaw.forEach(a=>{for(let i=0;a&&i<a.length;i+=2)blockedBy.set(a[i],(blockedBy.get(a[i])||0)+Number(a[i+1]))});

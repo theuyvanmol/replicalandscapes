@@ -14,6 +14,8 @@ export function screen(h:Headers,city=''):Verdict{
  if(!ua||ua.length<20)return {bot:true,block:true,why:'no browser name'};
  if(BAD_BOT.test(ua))return {bot:true,block:true,why:'known crawler or script'};
  const looksBrowser=/mozilla\/5\.0/i.test(ua);
+ // Every real browser names its system (Windows, Mac, iPhone, Android, Linux, ChromeOS). Bots often don't.
+ if(!/windows|macintosh|mac os|iphone|ipad|android|linux|cros|x11/i.test(ua))return {bot:true,block:true,why:'no device'};
  // Real browsers always send these; scrapers pretending to be Chrome/Safari usually forget.
  if(looksBrowser&&!h.get('accept-language'))return {bot:true,block:true,why:'fake browser (no language)'};
  if(looksBrowser&&/chrome\//i.test(ua)&&!h.get('sec-fetch-mode')&&!/edg|opr|samsung/i.test(ua))return {bot:true,block:true,why:'fake Chrome'};
