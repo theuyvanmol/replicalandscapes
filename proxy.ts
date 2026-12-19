@@ -38,6 +38,10 @@ export function proxy(req:NextRequest,ev:NextFetchEvent){
   if((o&&new URL(o).host!==req.nextUrl.host)||site==='cross-site')return deny('Cross-site request refused.');
  }
  if(HOLD&&!team&&!p.startsWith('/api/')){
+  /* While paused: desktop Linux 'Chrome' visitors are almost all scrapers on rotating proxies
+     (one product page each, a different country every time). Real shoppers rarely use desktop Linux. */
+  const ua=req.headers.get('user-agent')||'';
+  if(/linux|x11/i.test(ua)&&!/android|cros/i.test(ua)){ev.waitUntil(countBlocked('Linux scraper'));return deny('Automated access is not allowed.');}
   if(req.method==='GET'&&!req.headers.get('next-router-prefetch')&&req.headers.get('purpose')!=='prefetch')ev.waitUntil(logVisit(req.headers,'view',p));
   return new NextResponse(HOLDING_HTML,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'86400','X-Robots-Tag':'noindex'}});
  }
