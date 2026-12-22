@@ -1,7 +1,7 @@
 import {NextResponse,type NextRequest,type NextFetchEvent} from 'next/server';
 import {HOLDING_HTML} from './lib/holding-page';
 import {logVisit,countBlocked} from './lib/visit-log';
-import {screen} from './lib/bots';
+import {screen,GOOD_BOT} from './lib/bots';
 /* Runs before every page request.
    1. Visits from China are refused (the site only sells in the UK; this traffic is bots and scrapers).
    2. Probes for other platforms' admin files (WordPress, .env, .git...) are refused straight away.
@@ -14,6 +14,7 @@ import {screen} from './lib/bots';
    7. Holding page: while on, every public page shows the 'back shortly' page
       (status 503 so Google treats it as temporary). The team area, data endpoints and webhooks keep working.
       To bring the site back: add SITE_HOLD=off in Vercel and redeploy (or change the default below to 'off'). */
+const HOLD_COUNTRIES=(process.env.HOLD_COUNTRIES||'GB,TH,IE').split(',').map(x=>x.trim().toUpperCase());
 const HOLD=(process.env.SITE_HOLD||'on').toLowerCase()!=='off'; // ON until payment is settled (Dec 2026)
 const BLOCKED_COUNTRIES=new Set(['CN']);
 const ADMIN_COUNTRIES=new Set((process.env.ADMIN_COUNTRIES||'GB,TH').split(',').map(s=>s.trim().toUpperCase()).filter(Boolean));
@@ -41,6 +42,10 @@ export function proxy(req:NextRequest,ev:NextFetchEvent){
   /* While paused: desktop Linux 'Chrome' visitors are almost all scrapers on rotating proxies
      (one product page each, a different country every time). Real shoppers rarely use desktop Linux. */
   const ua=req.headers.get('user-agent')||'';
+  /* While paused, only the UK (customers) and Thailand (our team) are let in; search engines were already
+     let through above. Everyone else is a scraper on rotating proxies (one product page, new country each time). */
+  const cc=req.headers.get('x-vercel-ip-country')||'';
+  if(cc&&!HOLD_COUNTRIES.includes(cc)&&!GOOD_BOT.test(ua)){ev.waitUntil(countBlocked('outside UK (paused)'));return deny('This website is temporarily unavailable.');}
   if(/linux|x11/i.test(ua)&&!/android|cros/i.test(ua)){ev.waitUntil(countBlocked('Linux scraper'));return deny('Automated access is not allowed.');}
   if(req.method==='GET'&&!req.headers.get('next-router-prefetch')&&req.headers.get('purpose')!=='prefetch')ev.waitUntil(logVisit(req.headers,'view',p));
   return new NextResponse(HOLDING_HTML,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'86400','X-Robots-Tag':'noindex'}});
