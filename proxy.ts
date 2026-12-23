@@ -15,7 +15,7 @@ import {screen,GOOD_BOT} from './lib/bots';
       (status 503 so Google treats it as temporary). The team area, data endpoints and webhooks keep working.
       To bring the site back: add SITE_HOLD=off in Vercel and redeploy (or change the default below to 'off'). */
 const HOLD_COUNTRIES=(process.env.HOLD_COUNTRIES||'GB,TH,IE').split(',').map(x=>x.trim().toUpperCase());
-const HOLD=(process.env.SITE_HOLD||'on').toLowerCase()!=='off'; // ON until payment is settled (Dec 2026)
+const HOLD=(process.env.SITE_HOLD||'off').toLowerCase()==='on'; // Holding page OFF (site live). To pause again: SITE_HOLD=on in Vercel, or change 'off' to 'on' here.
 const BLOCKED_COUNTRIES=new Set(['CN']);
 const ADMIN_COUNTRIES=new Set((process.env.ADMIN_COUNTRIES||'GB,TH').split(',').map(s=>s.trim().toUpperCase()).filter(Boolean));
 const PROBES=/^\/(wp-admin|wp-login\.php|wp-content|wp-includes|xmlrpc\.php|\.env|\.git|\.aws|\.ssh|phpmyadmin|pma|admin\.php|config\.php|vendor\/phpunit|cgi-bin|server-status|actuator|\.DS_Store)/i;
