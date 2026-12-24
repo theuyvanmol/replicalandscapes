@@ -4,7 +4,7 @@
 const url=process.env.KV_REST_API_URL||process.env.UPSTASH_REDIS_REST_URL;
 const token=process.env.KV_REST_API_TOKEN||process.env.UPSTASH_REDIS_REST_TOKEN;
 export const VISIT_KEY='hold:log';
-export type Visit={t:string;k:'view'|'signin';p:string;c:string;ci:string;rg:string;ref:string;dev:string;bot:boolean;v:string;who?:string;la?:number;lo?:number;ga?:string};
+export type Visit={t:string;k:'view'|'signin';p:string;c:string;ci:string;rg:string;ref:string;dev:string;bot:boolean;v:string;who?:string;la?:number;lo?:number;ga?:string;live?:boolean};
 import {screen} from './bots';
 function device(ua:string){
  const os=/iphone/i.test(ua)?'iPhone':/ipad/i.test(ua)?'iPad':/android/i.test(ua)?'Android':/mac os/i.test(ua)?'Mac':/windows/i.test(ua)?'Windows':/linux/i.test(ua)?'Linux':'Other';
@@ -15,12 +15,12 @@ async function code(s:string){const d=await crypto.subtle.digest('SHA-256',new T
 /* Google Analytics browser ID from the _ga cookie (GA1.1.<id>.<time>): the same browser keeps it across networks and towns. */
 const gaId=(c:string)=>{const m=c.match(/(?:^|;\s*)_ga=GA\d\.\d\.(\d+\.\d+)/);return m?m[1]:undefined;};
 const dec=(s:string)=>{try{return decodeURIComponent(s)}catch{return s}};
-export async function logVisit(h:Headers,k:Visit['k'],p:string,who?:string){
+export async function logVisit(h:Headers,k:Visit['k'],p:string,who?:string,live?:boolean){
  if(!url||!token)return;
  try{
   const ua=h.get('user-agent')||'';const ip=(h.get('x-forwarded-for')||'').split(',')[0].trim()||h.get('x-real-ip')||'';
   let ref='';try{const r=h.get('referer');if(r)ref=new URL(r).host}catch{}
-  const e:Visit={t:new Date().toISOString(),k,p:p.slice(0,120),c:h.get('x-vercel-ip-country')||'',ci:dec(h.get('x-vercel-ip-city')||''),rg:h.get('x-vercel-ip-country-region')||'',ref,dev:device(ua),bot:screen(h,dec(h.get('x-vercel-ip-city')||'')).bot||device(ua)==='Other · Other',v:await code(ip+ua),la:Number(h.get('x-vercel-ip-latitude'))||undefined,lo:Number(h.get('x-vercel-ip-longitude'))||undefined,ga:gaId(h.get('cookie')||''),...(who?{who}:{})};
+  const e:Visit={t:new Date().toISOString(),k,p:p.slice(0,120),c:h.get('x-vercel-ip-country')||'',ci:dec(h.get('x-vercel-ip-city')||''),rg:h.get('x-vercel-ip-country-region')||'',ref,dev:device(ua),bot:screen(h,dec(h.get('x-vercel-ip-city')||'')).bot||device(ua)==='Other · Other',v:await code(ip+ua),la:Number(h.get('x-vercel-ip-latitude'))||undefined,lo:Number(h.get('x-vercel-ip-longitude'))||undefined,ga:gaId(h.get('cookie')||''),...(who?{who}:{}),...(live?{live:true}:{})};
   await fetch(url+'/pipeline',{method:'POST',headers:{Authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify([['LPUSH',VISIT_KEY,JSON.stringify(e)],['LTRIM',VISIT_KEY,0,4999]]),cache:'no-store'});
  }catch{}
 }

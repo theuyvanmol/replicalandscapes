@@ -2,6 +2,7 @@ import {NextResponse,type NextRequest,type NextFetchEvent} from 'next/server';
 import {HOLDING_HTML} from './lib/holding-page';
 import {logVisit,countBlocked} from './lib/visit-log';
 import {screen,GOOD_BOT} from './lib/bots';
+import {watchedId,WATCH_UNTIL} from './lib/watch';
 /* Runs before every page request.
    1. Visits from China are refused (the site only sells in the UK; this traffic is bots and scrapers).
    2. Probes for other platforms' admin files (WordPress, .env, .git...) are refused straight away.
@@ -50,6 +51,8 @@ export function proxy(req:NextRequest,ev:NextFetchEvent){
   if(req.method==='GET'&&!req.headers.get('next-router-prefetch')&&req.headers.get('purpose')!=='prefetch')ev.waitUntil(logVisit(req.headers,'view',p));
   return new NextResponse(HOLDING_HTML,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'86400','X-Robots-Tag':'noindex'}});
  }
+ /* Site live: log only watched browsers (see lib/watch.ts), until WATCH_UNTIL. */
+ if(!HOLD&&!team&&!p.startsWith('/api/')&&req.method==='GET'&&!req.headers.get('next-router-prefetch')&&Date.now()<Date.parse(WATCH_UNTIL)&&watchedId(req.headers.get('cookie')||''))ev.waitUntil(logVisit(req.headers,'view',p,undefined,true));
  const res=NextResponse.next();
  if(team||p.startsWith('/api/'))res.headers.set('X-Robots-Tag','noindex, nofollow');
  return res;
